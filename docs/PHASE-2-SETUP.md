@@ -17,7 +17,7 @@ Done already: GitHub repository, Supabase project, database script (`0001_init.s
    - Project name: `brand-guide-builder`
    - Build command: `npm run build`
    - Deploy command: `npx wrangler deploy` (the default)
-3. Open **Advanced settings → Build variables** and add two variables:
+3. Add two build variables. During setup they're under **Advanced settings → Build variables**; after the first deploy they're under **Settings → Build → Build Variables and Secrets** (not the separate "Variables and Secrets" section, which only applies while the app runs). Change them later and the next build picks them up.
 
    | Name | Value |
    |---|---|
