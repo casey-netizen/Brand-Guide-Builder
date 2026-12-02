@@ -10,3 +10,5 @@ test/.build
 test/screenshots
 test/.demo
 test/harness/.out
+dist
+test/.build-cloud

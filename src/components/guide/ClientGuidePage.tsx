@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Loading } from '@/components/ui/primitives';
 import { findBrandBySlug, getBrandBundle, toClientBundle } from '@/lib/store/selectors';
 import { isFramed, wantsPrint } from '@/lib/platform';
-import { useDatabase } from '@/lib/store/store';
+import { IS_CLOUD, useDatabase } from '@/lib/store/store';
 import { GuideDocument } from './GuideView';
 import type { GuideKind } from '@/lib/model/types';
 
@@ -84,7 +84,7 @@ export function ClientGuidePage({ slug, kind = 'brand' }: { slug: string; kind?:
       {framed ? null : (
         <div className="g-notice" role="note">
           <strong>Prototype preview</strong>
-          <span>Showing the draft saved in this browser. Shareable private links arrive in Phase 4.</span>
+          <span>{IS_CLOUD ? 'Showing your saved draft.' : 'Showing the draft saved in this browser.'} Shareable private links arrive in Phase 4.</span>
           <button type="button" className="g-notice__btn" onClick={() => window.print()}>
             Save as PDF
           </button>

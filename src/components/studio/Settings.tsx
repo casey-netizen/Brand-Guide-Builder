@@ -5,7 +5,8 @@ import { Icon } from '@/components/ui/Icon';
 import { ConfirmDialog, Field, Loading, useToast } from '@/components/ui/primitives';
 import { DEFAULT_STUDIO_NAME, GUIDE_HOST, displayHost, websiteUrl } from '@/lib/site';
 import { backupFileContents, resetToSampleData, restoreFromBackup, updateStudio } from '@/lib/store/actions';
-import { useDatabase } from '@/lib/store/store';
+import { IS_CLOUD, useDatabase } from '@/lib/store/store';
+import { useAuth } from '@/lib/cloud/auth';
 
 export function Settings() {
   const db = useDatabase();
@@ -14,6 +15,8 @@ export function Settings() {
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [pendingRestore, setPendingRestore] = useState<string | null>(null);
+  const auth = useAuth();
+  const where = IS_CLOUD ? 'in your studio' : 'in this browser';
   if (!db) return <Loading />;
 
   const download = () => {
@@ -88,7 +91,7 @@ export function Settings() {
               <dd>{db.brands.length}</dd>
               <dt>Account & sign-in</dt>
               <dd>
-                <span className="badge badge--soon">Phase 2</span>
+                {IS_CLOUD && auth?.status === 'signedIn' ? auth.session.email : <span className="badge badge--soon">Phase 2</span>}
               </dd>
             </dl>
           </div>
@@ -97,12 +100,13 @@ export function Settings() {
         <section className="panel">
           <div className="panel__head">
             <h2 className="h-section">Data & backups</h2>
-            <span className="badge badge--draft">Prototype storage</span>
+            {IS_CLOUD ? <span className="badge">Saved online</span> : <span className="badge badge--draft">Prototype storage</span>}
           </div>
           <div className="panel__body" style={{ display: 'grid', gap: 20 }}>
             <p className="muted" style={{ fontSize: 13.5 }}>
-              Everything is saved automatically in this browser on this computer. It isn’t shared with other browsers or
-              devices, and clearing site data erases it. Download a backup to keep a copy.
+              {IS_CLOUD
+                ? 'Everything is saved automatically to your online database and opens on any device you sign in on. The free plan doesn’t keep automatic backups, so download one now and then.'
+                : 'Everything is saved automatically in this browser on this computer. It isn’t shared with other browsers or devices, and clearing site data erases it. Download a backup to keep a copy.'}
             </p>
             <div className="row row--wrap">
               <button className="btn btn--primary" type="button" onClick={download}>
@@ -152,7 +156,7 @@ export function Settings() {
       {confirmReset ? (
         <ConfirmDialog
           title="Reset to sample data?"
-          body="All brands and edits in this browser will be replaced with the original demo. Download a backup first if you want to keep them."
+          body={`All brands and edits ${where} will be replaced with the original demo. Download a backup first if you want to keep them.`}
           confirmLabel="Reset everything"
           onClose={() => setConfirmReset(false)}
           onConfirm={() => {
@@ -164,7 +168,7 @@ export function Settings() {
       {pendingRestore !== null ? (
         <ConfirmDialog
           title="Restore this backup?"
-          body="Everything in this browser will be replaced with the contents of the backup file."
+          body={`Everything ${where} will be replaced with the contents of the backup file.`}
           confirmLabel="Restore backup"
           onClose={() => setPendingRestore(null)}
           onConfirm={() => {

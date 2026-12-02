@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '@/components/ui/primitives';
+import { AuthGate } from '@/components/auth/AuthGate';
 import '@/styles/studio.css';
 import '@/styles/studio-theme.css';
 import '@/styles/guide.css';
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <AuthGate>{children}</AuthGate>
+        </ToastProvider>
       </body>
     </html>
   );

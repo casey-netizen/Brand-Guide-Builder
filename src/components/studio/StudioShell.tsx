@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { signOut, useAuth } from '@/lib/cloud/auth';
+import { IS_CLOUD } from '@/lib/store/store';
 
 const NAV: Array<{ href: string; label: string; icon: IconName; match: (p: string) => boolean }> = [
   { href: '/studio', label: 'Brands', icon: 'layers', match: (p) => p === '/studio' || p.startsWith('/studio/brands') },
@@ -50,12 +52,30 @@ export function StudioShell({ children }: { children: ReactNode }) {
             ))}
           </div>
         </nav>
-        <div className="rail__foot">
-          <strong>Prototype</strong>
-          Your work is saved in this browser only. Download a backup from Settings before clearing browser data.
-        </div>
+        {IS_CLOUD ? (
+          <Account />
+        ) : (
+          <div className="rail__foot">
+            <strong>Prototype</strong>
+            Your work is saved in this browser only. Download a backup from Settings before clearing browser data.
+          </div>
+        )}
       </aside>
       <main className="main">{children}</main>
+    </div>
+  );
+}
+
+function Account() {
+  const auth = useAuth();
+  if (auth?.status !== 'signedIn') return null;
+  return (
+    <div className="rail__foot rail__account">
+      <strong>Signed in</strong>
+      <span title={auth.session.email}>{auth.session.email}</span>
+      <button className="btn btn--sm" type="button" onClick={() => void signOut()} data-testid="sign-out">
+        Sign out
+      </button>
     </div>
   );
 }

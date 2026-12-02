@@ -26,6 +26,8 @@ await esbuild.build({
     '@/lib/platform': join(here, 'demo-platform.ts'),
     '@': join(root, 'src'),
   },
+  // The site's own router is swapped for the demo's in-memory one.
+  plugins: [{ name: 'demo-router', setup(b) { b.onResolve({ filter: /^\.\/router$/ }, (a) => (a.importer.endsWith(join('src', 'site', 'main.tsx')) ? { path: join(here, 'demo-shim.tsx') } : undefined)); } }],
   nodePaths: existsSync('/opt/npm-tools/node_modules') ? ['/opt/npm-tools/node_modules'] : [],
   logLevel: 'warning',
 });

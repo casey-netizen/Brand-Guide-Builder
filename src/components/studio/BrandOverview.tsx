@@ -10,7 +10,7 @@ import { brandChecklist } from '@/lib/checklist';
 import type { GuideKind } from '@/lib/model/types';
 import { deleteBrand, setGuideComplete, slugTaken, updateBrand } from '@/lib/store/actions';
 import { findGuide } from '@/lib/store/selectors';
-import { getDatabase, useDatabase } from '@/lib/store/store';
+import { IS_CLOUD, getDatabase, useDatabase } from '@/lib/store/store';
 import { formatDate, inkFor, isValidSlug } from '@/lib/utils';
 import { useWorkspaceBundle } from './BrandWorkspace';
 
@@ -72,7 +72,7 @@ export function BrandOverview() {
             </div>
             <div className="panel__body row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <p className="muted" style={{ maxWidth: 460, fontSize: 13.5 }}>
-                Removes the brand, its guides and its asset records from this browser. Download a backup in Settings first
+                Removes the brand, its guides and its asset records {IS_CLOUD ? 'from your studio' : 'from this browser'}. Download a backup in Settings first
                 if you might want it back.
               </p>
               <button className="btn btn--danger" type="button" onClick={() => setConfirmDelete(true)}>
@@ -90,7 +90,7 @@ export function BrandOverview() {
       {confirmDelete ? (
         <ConfirmDialog
           title={`Delete ${brand.name}?`}
-          body="This removes the brand and its guides from this browser. It can’t be undone unless you have a backup."
+          body={`This removes the brand and its guides ${IS_CLOUD ? 'from your studio' : 'from this browser'}. It can’t be undone unless you have a backup.`}
           confirmLabel="Delete brand"
           onClose={() => setConfirmDelete(false)}
           onConfirm={() => {

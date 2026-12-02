@@ -10,20 +10,20 @@ const require = createRequire(existsSync('/opt/npm-tools/node_modules') ? '/opt/
 const esbuild = require('esbuild');
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
-const out = join(root, 'test/.build');
+const out = process.env.HARNESS_OUT ?? join(root, 'test/.build');
 mkdirSync(out, { recursive: true });
 
 await esbuild.build({
-  entryPoints: [join(here, 'main.tsx')],
+  entryPoints: [join(root, 'src/site/main.tsx')],
   bundle: true,
   outfile: join(out, 'app.js'),
   format: 'esm',
   jsx: 'automatic',
   sourcemap: 'inline',
-  define: { 'process.env.NODE_ENV': '"development"', 'process.env.NEXT_PUBLIC_GUIDE_HOST': '""' },
+  define: { 'process.env.NODE_ENV': '"development"', 'process.env.NEXT_PUBLIC_GUIDE_HOST': '""', 'process.env.NEXT_PUBLIC_SUPABASE_URL': JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''), 'process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '') },
   alias: {
-    'next/link': join(here, 'next-shim.tsx'),
-    'next/navigation': join(here, 'next-shim.tsx'),
+    'next/link': join(root, 'src/site/router.tsx'),
+    'next/navigation': join(root, 'src/site/router.tsx'),
     '@': join(root, 'src'),
   },
   nodePaths: existsSync('/opt/npm-tools/node_modules') ? ['/opt/npm-tools/node_modules'] : [],

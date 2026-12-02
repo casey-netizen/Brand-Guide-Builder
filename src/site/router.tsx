@@ -1,7 +1,8 @@
 /**
- * Test-only stand-ins for next/link and next/navigation.
- * Lets the real page components run in a plain browser bundle so workflows can
- * be tested without a Next.js install. Not shipped with the app.
+ * A small router for the live site. The live site is built as plain static
+ * files (free to host on Cloudflare), so this stands in for Next.js's
+ * `next/link` and `next/navigation`: the page components import those names
+ * and the build points them here. The browser tests use the same router.
  */
 import { createContext, useContext, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
 

@@ -1,21 +1,24 @@
-/** Test harness entry: mirrors src/app routing using the real page modules. */
+/**
+ * Entry point for the live site and the browser tests: the same routes as
+ * src/app, using the real page components, behind the sign-in screen.
+ */
 import { StrictMode, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-// Bare specifier so the build can swap in a different router (harness vs hosted demo).
-import { ParamsContext, navigate, useLocationPath } from 'next/navigation';
-import { ToastProvider } from '../../src/components/ui/primitives';
-import StudioLayout from '../../src/app/studio/layout';
-import StudioPage from '../../src/app/studio/page';
-import SettingsPage from '../../src/app/studio/settings/page';
-import BrandLayout from '../../src/app/studio/brands/[brandId]/layout';
-import OverviewPage from '../../src/app/studio/brands/[brandId]/page';
-import BrandDataPage from '../../src/app/studio/brands/[brandId]/brand/page';
-import AssetsPage from '../../src/app/studio/brands/[brandId]/assets/page';
-import EditorPage from '../../src/app/studio/brands/[brandId]/editor/page';
-import PreviewPage from '../../src/app/studio/brands/[brandId]/preview/page';
-import GuidePage from '../../src/app/b/[slug]/page';
-import BiteGuidePage from '../../src/app/b/[slug]/bite/page';
-import BiteEditorPage from '../../src/app/studio/brands/[brandId]/bite/page';
+import { ParamsContext, navigate, useLocationPath } from './router';
+import { ToastProvider } from '../components/ui/primitives';
+import { AuthGate } from '../components/auth/AuthGate';
+import StudioLayout from '../app/studio/layout';
+import StudioPage from '../app/studio/page';
+import SettingsPage from '../app/studio/settings/page';
+import BrandLayout from '../app/studio/brands/[brandId]/layout';
+import OverviewPage from '../app/studio/brands/[brandId]/page';
+import BrandDataPage from '../app/studio/brands/[brandId]/brand/page';
+import AssetsPage from '../app/studio/brands/[brandId]/assets/page';
+import EditorPage from '../app/studio/brands/[brandId]/editor/page';
+import PreviewPage from '../app/studio/brands/[brandId]/preview/page';
+import GuidePage from '../app/b/[slug]/page';
+import BiteGuidePage from '../app/b/[slug]/bite/page';
+import BiteEditorPage from '../app/studio/brands/[brandId]/bite/page';
 
 const BRAND_PAGES: Record<string, () => ReactNode> = {
   '': () => <OverviewPage />,
@@ -64,7 +67,9 @@ function Router() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ToastProvider>
-      <Router />
+      <AuthGate>
+        <Router />
+      </AuthGate>
     </ToastProvider>
   </StrictMode>,
 );

@@ -7,7 +7,7 @@ import { Loading } from '@/components/ui/primitives';
 import { assetUrl, isPreviewable } from '@/lib/assets';
 import { useBrandBundle } from '@/lib/store/hooks';
 import type { BrandBundle } from '@/lib/store/selectors';
-import { useSaveState } from '@/lib/store/store';
+import { IS_CLOUD, useSaveState } from '@/lib/store/store';
 import { cx } from '@/lib/utils';
 
 const BundleContext = createContext<BrandBundle | null>(null);
@@ -109,7 +109,7 @@ export function BrandWorkspace({ brandId, children }: { brandId: string; childre
 export function SaveIndicator() {
   const s = useSaveState();
   const label =
-    s.status === 'pending' ? 'Saving…' : s.status === 'error' ? s.message : s.savedAt ? 'Saved in this browser' : 'Sample data';
+    s.status === 'pending' ? 'Saving…' : s.status === 'error' ? s.message : s.savedAt ? (IS_CLOUD ? 'Saved' : 'Saved in this browser') : 'Sample data';
   return (
     <span
       className={cx('save', s.status === 'pending' && 'save--pending', s.status === 'error' && 'save--error')}

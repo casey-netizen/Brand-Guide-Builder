@@ -6,14 +6,15 @@ These are the decisions made in Phase 1 and how later phases connect to them. Re
 
 | Piece | Choice | Why |
 |---|---|---|
-| App | Next.js (App Router) + React + TypeScript | As specified. Server routes arrive with Phase 2 auth and Phase 4 publishing. |
+| App | React + TypeScript, pages laid out the Next.js way (`src/app`) | The live site is built by `scripts/build-site.mjs` (esbuild) into plain static files with a small router (`src/site/router.tsx`) standing in for `next/link` and `next/navigation`. Cloudflare serves static files free with no request limit; a Next.js server build would need paid-tier or metered hosting. `next dev` still works for local work. |
 | Styling | Plain CSS with design tokens (CSS variables) | Each client guide restyles itself from brand data at runtime, and CSS variables do that natively. This also avoids the generic look of a component kit and keeps dependencies low. Replaces Tailwind/shadcn from the original spec. |
 | Responsiveness | CSS **container queries** | The same guide markup adapts to the editor canvas, the device preview frame and the full page. |
 | Drag & drop | Native HTML drag events + a "⋯" menu (Move up/down) + Alt+↑/↓ | No dependency, and every reorder has a keyboard path. dnd-kit can be added if touch reordering becomes important. |
-| Persistence (Phase 1) | `localStorage`, debounced autosave, JSON backup/restore | Simplest option that survives a refresh. **Prototype storage only.** |
+| Persistence | Online: Supabase (Postgres + RLS) via its REST API, no client library. Without Supabase settings: `localStorage` (tests, demo). | See "Online storage" below. |
+| Hosting | Cloudflare Workers static assets (`wrangler.jsonc`, SPA fallback), built from GitHub on every push | Free; no server code runs. |
 | Fonts | Google Fonts by family name | Free and web-licensed. Commercial fonts need web licences and self-hosting (Phase 2+). |
 
-Runtime dependencies: `next`, `react`, `react-dom`. Nothing else.
+Runtime dependencies: `react`, `react-dom` (plus `next` for local dev). Build tools: `esbuild`, `wrangler`.
 
 ## Data model
 
@@ -40,6 +41,16 @@ Rules the code follows:
 - **Client filtering happens in one place:** `toClientBundle()` in `selectors.ts` removes hidden sections and unpublished assets before rendering. In Phase 4 the same function produces the published snapshot on the server.
 
 All writes go through `src/lib/store/actions.ts`, and all reads through `useDatabase()` plus `selectors.ts`. Phase 2 can replace `store.ts` with a Supabase-backed repository without rewriting screens.
+
+## Online storage (Phase 2)
+
+- `src/lib/cloud/config.ts`: Supabase URL and publishable key, injected at build time from `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Missing → browser-only mode. The build refuses secret keys.
+- `src/lib/cloud/auth.ts`: email-link sign-in (`/auth/v1/otp` with `create_user: false`), session from the link's `#access_token…` return, kept in localStorage and renewed with the refresh token. Shared across tabs.
+- `src/lib/cloud/sync.ts`: the in-memory `Database` is split into one `studios` row (studio + `applied` upgrades) and one `brands` row per brand (all of that brand's records in `data`). Saves send only changed rows. Brand updates are conditional on `version` (optimistic locking); a mismatch stops saving and tells you to reload, so nothing is silently overwritten.
+- `src/lib/store/store.ts` chooses the mode. Online, edits are also broadcast to other open windows (BroadcastChannel) so the Preview stays live.
+- `src/components/auth/AuthGate.tsx` wraps the whole app: sign-in screen → "opening your studio" → app.
+- Security comes from row-level security in `supabase/migrations/0001_init.sql`, not from the front end.
+- Tests: `test/cloud.mjs` runs the online flows against `test/fake-supabase.mjs`.
 
 ## Rendering
 

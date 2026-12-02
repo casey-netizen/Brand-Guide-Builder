@@ -1,2 +1,2 @@
 import './downloads';
-import '../harness/main';
+import '../../src/site/main';

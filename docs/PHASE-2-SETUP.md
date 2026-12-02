@@ -1,29 +1,45 @@
 # Phase 2 setup checklist (Casey)
 
-About 20 minutes. Everything here is on free plans.
+About 15 minutes. Everything here is on free plans.
 
-## 1. GitHub (where the code lives)
-1. Sign in at github.com (or create a free account).
-2. Create a new repository: **Private**, named `brand-guide-builder`. Leave "Add a README" unchecked.
-3. Tell Claude your GitHub username and the repository name.
+Done already: GitHub repository, Supabase project, database script (`0001_init.sql`), Cloudflare account.
 
-## 2. Supabase (database, login, file storage)
-1. Sign in at supabase.com and create a **New project**.
-   - Name: `brand-guide-builder`
-   - Database password: generate a strong one and save it in your password manager. Claude never needs it.
-   - Region: **East US** (closest to Detroit).
-2. When the project is ready, open **SQL Editor → New query**, paste everything in `supabase/migrations/0001_init.sql`, and press **Run**. You should see "Success. No rows returned."
-3. **Authentication → Sign In / Providers → Email**: keep Email on. Turn **off** "Allow new users to sign up" *after* you've signed in once (step 4 in Netlify below), so nobody else can create a login.
-4. **Project Settings → API**: send Claude the **Project URL** and the **anon / publishable key**. Both are safe to share; the database rules protect your data.
-   - Do **not** send the `service_role` key to anyone. If a later step needs it, you'll paste it straight into Netlify.
+## 1. Supabase: create your login
+1. **Authentication → Users → Add user → Create new user.**
+   - Email: the address you'll sign in with.
+   - Password: anything long. You'll never use it, since you sign in by email link.
+   - Tick **Auto Confirm User**, then **Create user**.
+2. **Authentication → Sign In / Providers → Email**: keep Email on, and turn **off** "Allow new users to sign up". The app only sends links to people who already have a login, but this closes the door completely.
 
-## 3. Netlify (the live app)
-Claude will send the exact settings once the code is on GitHub. In short:
-1. **Add new project → Import from Git → GitHub**, pick `brand-guide-builder`.
-2. Add the environment variables Claude gives you (Supabase URL and anon key).
-3. Deploy, open the site, sign in with your email link.
-4. In Supabase **Authentication → URL Configuration**, add the Netlify address as the Site URL so login links point to the right place.
+## 2. Cloudflare: put the app online
+1. **Workers & Pages → Create → Import a repository.** Connect GitHub if asked and pick **casey-netizen/Brand-Guide-Builder**.
+2. Settings:
+   - Project name: `brand-guide-builder`
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy` (the default)
+3. Open **Advanced settings → Build variables** and add two variables:
+
+   | Name | Value |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | `https://cjvmisopgywzgctfdhfm.supabase.co` |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | your **publishable** key (starts `sb_publishable_`) |
+
+   Never paste the `service_role` or `sb_secret_` key here. The build refuses to run if you do.
+4. **Deploy.** When it's done, Cloudflare shows your address, something like `https://brand-guide-builder.<your-name>.workers.dev`. Copy it.
+
+## 3. Supabase: point sign-in links at your address
+**Authentication → URL Configuration**
+- **Site URL**: your Cloudflare address.
+- **Redirect URLs → Add URL**: your address followed by `/**`, e.g. `https://brand-guide-builder.<your-name>.workers.dev/**`.
+
+## 4. First sign-in
+1. Open your address, type your email, and press **Email me a sign-in link**.
+2. Open the link on the same device. You'll land in your studio, signed in.
+3. The first time, the studio starts with the Uptempo sample. To bring your prototype work across: open the old demo, go to **Settings → Download backup**, then in the new app go to **Settings → Restore from backup**.
+
+From then on, every push to GitHub rebuilds the site automatically.
 
 ## Free-plan limits to know
-- Supabase: 500 MB database, **1 GB file storage**, 5 GB downloads a month, and projects **pause after a week of no activity** (one click to wake). No automatic backups, so download a backup from Settings now and then.
-- Netlify: 300 credits a month; if they run out the site pauses until next month. Files load from Supabase, not Netlify, so normal use stays well under.
+- **Cloudflare**: the app is plain files, which Cloudflare serves free with no request limit. Builds: 3,000 minutes a month, and each build takes about a minute.
+- **Supabase**: 500 MB database, **1 GB file storage**, 5 GB downloads a month. Projects **pause after a week of no activity** (one click to wake). No automatic backups, so download one from Settings now and then.
+- **Sign-in emails**: Supabase's built-in email sender only allows a few emails an hour. That's fine for one person, since you stay signed in until you sign out. If you ever need more, connect your own email sender in Supabase.

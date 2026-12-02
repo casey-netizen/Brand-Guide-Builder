@@ -83,3 +83,84 @@
 .ws-head__name {
   letter-spacing: -0.01em;
 }
+
+/* ---------------------------------------------------------------- sign in */
+.auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background: var(--paper);
+}
+.auth__card {
+  width: min(100%, 420px);
+  padding: 40px 36px 36px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--bss-coral);
+  border-radius: 14px;
+  text-align: center;
+}
+.auth__logo {
+  display: block;
+  width: 116px;
+  height: auto;
+  margin: 0 auto 20px;
+}
+.auth__eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.auth__title {
+  margin: 0 0 12px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.auth__text {
+  margin: 0 0 24px;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+.auth__text strong {
+  display: block;
+  margin: 4px 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.auth__small {
+  margin: -12px 0 24px;
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+.auth__form {
+  text-align: left;
+}
+.auth__form .field__error {
+  margin: 8px 0 0;
+}
+.auth__submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 20px;
+}
+.auth__card > .auth__submit {
+  margin-top: 0;
+}
+
+/* Signed-in account in the left rail */
+.rail__account {
+  display: grid;
+  gap: 6px;
+}
+.rail__account span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
