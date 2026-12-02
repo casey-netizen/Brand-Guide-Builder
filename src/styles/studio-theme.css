@@ -1,0 +1,85 @@
+/* ==========================================================================
+   Studio theme: Brand Storey Studio's own look for the studio app
+   (dashboard, editor, settings). Client guides never use these.
+
+   When the business is renamed, this file plus the logo files in
+   /public/studio-assets/logos (and STUDIO_LOGO in src/lib/site.ts) are
+   everything that changes.
+   ========================================================================== */
+
+:root {
+  /* Brand Storey Studio design system: the six brand colors */
+  --bss-midnight: #12102c;
+  --bss-royal-blue: #16039d;
+  --bss-pale-ice: #e1e5f2;
+  --bss-light-ice: #fafaff;
+  --bss-teal: #50d8d7;
+  --bss-coral: #f6828c;
+
+  /* Interface roles. Light-ice replaces pure white; rules divide, no drop shadows. */
+  --paper: #f2f2f8;
+  --surface: var(--bss-light-ice);
+  --surface-2: #f6f6fb;
+  --ink: var(--bss-midnight);
+  --ink-2: #58566b; /* the design system's ink-muted */
+  --ink-3: #85839a;
+  --line: #dddde9;
+  --line-strong: #c4c3d6;
+  --accent: var(--bss-royal-blue); /* links and focus on light grounds */
+  --accent-ink: var(--bss-light-ice);
+  --accent-soft: #e6e4f6;
+  --focus: var(--bss-royal-blue);
+  --shadow-1: none;
+  --shadow-2: none;
+
+  /* Type: Raleway throughout, bold for headings, so client brands read cleanly against it.
+     (The studio's Grunge and Expert appear only on the Bite Guide cover, Brand With Bite and closing pages.) */
+  --font-display: 'Raleway', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Raleway', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* Raleway headings: bold and slightly tight. */
+.display,
+.stage__title,
+.h-section {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+/* Studio logo in the left rail */
+.wordmark--logo {
+  display: grid;
+  gap: 4px;
+  text-decoration: none;
+}
+.wordmark--logo img {
+  display: block;
+  width: 100%;
+  max-width: 170px;
+  height: auto;
+}
+.wordmark--logo small {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* Every studio title set in the display face gets Raleway Bold. */
+.display,
+.brand-tile__monogram,
+.ws-head__name,
+.stat__num,
+.color-group__name,
+.stage__title,
+.stage__num,
+.wordmark__glyph,
+.wordmark__text {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.ws-head__name {
+  letter-spacing: -0.01em;
+}

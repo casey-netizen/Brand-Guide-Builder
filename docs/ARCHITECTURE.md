@@ -1,0 +1,68 @@
+# Architecture notes
+
+These are the decisions made in Phase 1 and how later phases connect to them. Read this before starting Phase 2.
+
+## Stack
+
+| Piece | Choice | Why |
+|---|---|---|
+| App | Next.js (App Router) + React + TypeScript | As specified. Server routes arrive with Phase 2 auth and Phase 4 publishing. |
+| Styling | Plain CSS with design tokens (CSS variables) | Each client guide restyles itself from brand data at runtime, and CSS variables do that natively. This also avoids the generic look of a component kit and keeps dependencies low. Replaces Tailwind/shadcn from the original spec. |
+| Responsiveness | CSS **container queries** | The same guide markup adapts to the editor canvas, the device preview frame and the full page. |
+| Drag & drop | Native HTML drag events + a "⋯" menu (Move up/down) + Alt+↑/↓ | No dependency, and every reorder has a keyboard path. dnd-kit can be added if touch reordering becomes important. |
+| Persistence (Phase 1) | `localStorage`, debounced autosave, JSON backup/restore | Simplest option that survives a refresh. **Prototype storage only.** |
+| Fonts | Google Fonts by family name | Free and web-licensed. Commercial fonts need web licences and self-hosting (Phase 2+). |
+
+Runtime dependencies: `next`, `react`, `react-dom`. Nothing else.
+
+## Data model
+
+`src/lib/model/types.ts` defines one collection per future table:
+
+```
+Studio ─┬─ StudioUser                (unused until auth)
+        └─ Brand ─┬─ BrandColor        (hex is canonical; RGB derived; CMYK + Pantone coated/uncoated by hand)
+                  ├─ BrandTypeface     (family, weights, source, licence flag)
+                  ├─ BrandAsset        (one design: folder + many AssetFiles)
+                  │    └─ AssetFile    (one color version × one format; its own source + storage + ZIP path)
+                  └─ Guide (draft) ─┬─ GuideSection ── ContentBlock
+                                    ├─ GuidePublication  (Phase 4 snapshot)
+                                    └─ ShareLink         (Phase 4 token + password hash)
+```
+
+Rules the code follows:
+- **Sections and blocks reference brand data by id**: `PaletteBlock.colorIds`, `ImageBlock.assetId`, `GuideTheme.accentColorId`, `StrategyBlock.field`. They never copy values, so changing a HEX updates every section.
+- **One asset, many uses.** Assets live once in `brandAssets`. Logo sets, galleries, images, backgrounds and the download library all point to the same record. "Used in" on the Assets screen is calculated from those references.
+- **Deleting brand data cleans up references** (`actions.ts`). Removing a color resets backgrounds and theme slots that used it.
+- **Assets mirror the studio's Drive delivery.** A `BrandAsset` is one design (e.g. "Primary Logo") with a `folder` ("Logos/Primary Logos") and many `AssetFile`s, one per color version and format. Each file keeps its delivery `path`: PNGs in the folder, SVGs in `Vector Files/`. The guide shows one card per design with a version picker. **Download all**, folder downloads and per-design downloads build a ZIP in the browser (`lib/zip.ts`, no dependency) that reproduces those paths under "<Brand> Brand Assets/". Phase 3 Drive import should parse filenames like `"<Brand> <Design> <Version> Logo.png"` and the `Vector Files` subfolder to group files into designs automatically.
+- **`file.source` vs `file.stored`.** *Source* is where the original came from (bundled, upload, or Google Drive file id). *File* is where the app-managed copy lives (bundled URL, or a storage bucket/path). Phase 3 fills `source` with Drive references and keeps Drive as the source of truth.
+- **Older saves are upgraded on load** (`store/migrate.ts`): single-file assets become one-file designs, Pantone splits into coated/uncoated, Values blocks are removed (folded into Brand Pillars).
+- **Client filtering happens in one place:** `toClientBundle()` in `selectors.ts` removes hidden sections and unpublished assets before rendering. In Phase 4 the same function produces the published snapshot on the server.
+
+All writes go through `src/lib/store/actions.ts`, and all reads through `useDatabase()` plus `selectors.ts`. Phase 2 can replace `store.ts` with a Supabase-backed repository without rewriting screens.
+
+## Rendering
+
+`components/guide/` renders a guide from a `BrandBundle`:
+- `theme.ts` turns brand data into CSS variables, including automatic readable text colors per background.
+- `GuideView.tsx` contains `SectionView`, which arranges blocks according to the section layout (single, full, two-column, image+text, text+image, grid, gallery), and `GuideDocument` (navigation, scroll-spy, mobile menu).
+- `blocks.tsx` has one component per block kind. In `canvas` mode, empty blocks show hints. In `client` mode they disappear.
+
+The PDF generator (Phase 5) should get **its own templates** that read the same `BrandBundle`, not screenshots of these components.
+
+## Known limits and risks for later phases
+
+1. **Security:** nothing is protected in Phase 1, and `/b/[slug]` reads local data. Phase 4 must serve published snapshots from the server, use long random share tokens (never the slug), check passwords server-side, and serve downloads through short-lived signed URLs.
+2. **Snapshot integrity:** if a published guide references an asset that's later replaced, the "frozen" guide changes. Phase 4 should snapshot asset versions or keep superseded files.
+3. **Fonts:** commercial or Adobe fonts won't render for clients without a web licence and self-hosted files.
+4. **PDF on free hosting:** headless Chrome usually doesn't fit free serverless tiers. Plan on a pure-JS PDF library with dedicated templates.
+5. **Free-tier terms:** check commercial-use and inactivity-pause rules for hosting and Supabase before Phase 2 and Phase 6. Don't assume them.
+6. **localStorage size:** about 5 MB per site. That's fine for data, but not for files, which is why Phase 1 doesn't offer uploads.
+
+## Phase 2 checklist (suggested)
+
+- Create Postgres tables matching `types.ts`, with `studio_id` on every row and Row Level Security per studio.
+- Add Supabase Auth for the studio (single owner account to start).
+- Add uploads to a **private** storage bucket, with signed URLs for downloads.
+- Generate ZIP downloads on demand (stream, don't store).
+- Write a one-time "import my local backup" path so prototype work carries over.

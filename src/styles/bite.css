@@ -1,0 +1,1649 @@
+/* Brand Storey Studio's own fonts, used only on Bite Guides. */
+@font-face { font-family: "BSS Grunge"; src: url("/studio-fonts/grunge.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "BSS Expert"; src: url("/studio-fonts/expert.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "BSS Expert 2"; src: url("/studio-fonts/expert2.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "BSS Makina"; src: url("/studio-fonts/makina.otf") format("opentype"); font-display: swap; }
+.guide[data-kind='bite'] {
+  --b-brush: "BSS Grunge", "Raleway", sans-serif;
+  /* Expert 2.0 is the design system's script; Expert and 29LT Makina are alternates. */
+  --b-script: "BSS Expert 2", "BSS Expert", "Brush Script MT", cursive;
+}
+
+/* ==========================================================================
+   Labeled items, tables, "why" notes, the Bite Guide look, and print (PDF).
+   ========================================================================== */
+
+/* A row-sharing heading: the next block takes the remaining columns. */
+.g-cols > .g-span-rest {
+  grid-column: 2 / -1;
+}
+@container guide (max-width: 720px) {
+  .g-cols > .g-span-rest {
+    grid-column: auto;
+  }
+}
+
+/* Pill labels (Bite Guide sections, labeled items, packages) */
+.g-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  width: fit-content;
+  margin: 0;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: var(--s-heading, var(--g-ink));
+  color: var(--s-bg, var(--g-bg));
+  font-family: var(--g-heading-font);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ------------------------------ Labeled items ------------------------------ */
+.g-cards {
+  display: grid;
+  gap: 18px;
+  text-align: left;
+}
+.g-cards__intro {
+  margin: 0;
+  font-weight: 700;
+}
+.g-cards__list {
+  display: grid;
+  gap: 18px;
+}
+.g-cards[data-style='rows'] .g-card {
+  /* Label on top, its text underneath. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.g-cards[data-style='rows'] .g-card:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.g-cards[data-style='columns'] .g-cards__list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 28px;
+}
+.g-cards[data-style='columns'] .g-card {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.g-cards[data-style='grid'] .g-cards__list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+.g-cards[data-style='grid'] .g-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.g-card__media {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--g-radius);
+  background: #fff;
+  overflow: hidden;
+}
+.g-card__media img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.g-card__name {
+  font-family: var(--g-heading-font);
+  font-weight: 800;
+  font-size: 18px;
+  text-align: center;
+  color: #111111;
+}
+.g-card__title {
+  margin: 0;
+  font-size: 15px;
+}
+.g-card__text {
+  font-size: 15px;
+}
+.g-cards[data-style='grid'] .g-card__text {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.g-cards__outro {
+  font-weight: 600;
+}
+@container guide (max-width: 640px) {
+
+  .g-cards[data-style='grid'] .g-cards__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------------------------------- Table ---------------------------------- */
+.g-table-wrap {
+  display: grid;
+  gap: 18px;
+  text-align: left;
+}
+.g-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.g-table th {
+  padding: 0 16px 14px 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  border-bottom: 2px solid var(--s-heading, var(--g-ink));
+}
+.g-table td {
+  padding: 16px 16px 16px 0;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.g-table td:first-child {
+  font-weight: 700;
+  width: 22%;
+}
+.g-table td .g-text {
+  gap: 0.4em;
+}
+.g-table td ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.g-table__note {
+  font-weight: 700;
+}
+@container guide (max-width: 720px) {
+  .g-table thead {
+    display: none;
+  }
+  .g-table,
+  .g-table tbody,
+  .g-table tr,
+  .g-table td {
+    display: block;
+    width: 100%;
+  }
+  .g-table tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .g-table td {
+    padding: 4px 0;
+    border: 0;
+  }
+  .g-table td:first-child {
+    width: auto;
+    font-size: 17px;
+  }
+  .g-table td:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    margin-top: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
+
+/* ---------------------------- "Why this matters" ---------------------------- */
+.g-why {
+  /* Sits clear of the text above it, never on top of it. */
+  margin-top: 16px;
+  max-width: 68ch;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 14.5px;
+}
+.g-why summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  background: var(--hover);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13.5px;
+  list-style: none;
+}
+.g-why summary::-webkit-details-marker {
+  display: none;
+}
+.g-why__icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--s-heading, var(--g-ink));
+  color: var(--s-bg, var(--g-bg));
+  font-size: 12px;
+  font-weight: 800;
+}
+.g-why[open] summary {
+  background: transparent;
+  padding-left: 0;
+}
+.g-why p {
+  margin: 4px 0 0 28px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+[data-print-only] {
+  display: none;
+}
+.g-whys__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 40px;
+  margin: 32px 0 0;
+}
+.g-whys__list dt {
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+.g-whys__list dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+/* --------------------------------- Contents --------------------------------- */
+.g-contents {
+  text-align: left;
+}
+.g-contents__title {
+  margin: 0 0 28px;
+  font-family: var(--g-heading-font);
+  font-weight: 800;
+  font-size: calc(clamp(34px, 5cqi, 60px) * var(--g-scale));
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--s-heading, inherit);
+}
+.g-contents ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.g-contents a {
+  display: flex;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.g-contents a:hover {
+  color: var(--g-accent);
+}
+.g-contents__num {
+  min-width: 2ch;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------- Packages --------------------------------- */
+.g-packages {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2.4fr);
+  gap: 40px;
+  text-align: left;
+}
+.g-packages__aside {
+  padding-right: 32px;
+  border-right: 2px solid var(--s-heading, var(--g-ink));
+  font-size: 15px;
+}
+.g-packages__note {
+  margin: 18px 0 0;
+  color: var(--g-accent);
+  font-size: 14px;
+}
+.guide[data-kind='bite'] .g-packages__note {
+  color: #111111;
+}
+.g-packages__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 32px;
+}
+.g-package {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  font-size: 15px;
+}
+.g-package__name {
+  justify-self: start;
+  background: #111111;
+  color: #fff;
+}
+.g-package__subtitle {
+  margin: 0;
+  font-weight: 700;
+}
+.g-package__summary {
+  margin: 0;
+}
+.g-package__includes ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.g-package__flag {
+  position: absolute;
+  top: -18px;
+  right: 0;
+  transform: rotate(-6deg);
+  font-size: 30px;
+  color: #111111;
+}
+@container guide (max-width: 820px) {
+  .g-packages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g-packages__aside {
+    padding: 0 0 24px;
+    border-right: 0;
+    border-bottom: 2px solid var(--s-heading, var(--g-ink));
+  }
+}
+
+/* ==========================================================================
+   Bite Guide: Brand Storey Studio's look
+   ========================================================================== */
+.guide[data-kind='bite'] {
+  --g-measure: 1180px;
+  /* One headline size for every page: fits on one or two lines, even in the half-page text column. */
+  --b-h1: clamp(32px, 4.2cqi, 58px);
+  --b-gap: 32px;
+}
+.guide[data-kind='bite'] .g-heading {
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+  overflow-wrap: normal;
+}
+.guide[data-kind='bite'] .g-heading:is([data-size='large'], [data-size='display'], [data-size='medium']),
+.guide[data-kind='bite'] .g-contents__title {
+  font-size: var(--b-h1);
+  margin: 0;
+}
+.guide[data-kind='bite'] :is(.g-stack, .g-cols, .g-collage-layout__text) {
+  row-gap: var(--b-gap);
+}
+
+.guide[data-kind='bite'] .g-statement__label {
+  display: inline-flex;
+  margin-bottom: 12px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: var(--s-heading);
+  color: #fff;
+  font-family: var(--g-heading-font);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* White pages: a thin black rule down the left edge, like the printed Bite Guide. */
+.guide[data-kind='bite'] .g-section:not([data-type='biteCover'], [data-type='intro'], [data-type='closing'])::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: max(14px, calc(var(--g-pad) * 0.35));
+  width: 2px;
+  background: #111111;
+}
+.guide[data-kind='bite'] .g-section + .g-section {
+  border-top: 0;
+}
+.b-brush {
+  margin: 0;
+  font-family: var(--b-brush);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.b-script {
+  font-family: var(--b-script);
+  font-weight: 400;
+}
+
+/* The cover, Brand With Bite and closing pages follow the Brand Storey Studio design system
+   (its six colors, Grunge / Expert 2.0 / Raleway). The pages between stay black and white. */
+.guide[data-kind='bite'] .g-section:is([data-type='biteCover'], [data-type='intro']) {
+  --bss-midnight: #12102c;
+  --bss-royal-blue: #16039d;
+  --bss-pale-ice: #e1e5f2;
+  --bss-light-ice: #fafaff;
+  --bss-teal: #50d8d7;
+  --bss-coral: #f6828c;
+  font-family: Raleway, 'Helvetica Neue', Arial, sans-serif;
+  overflow: hidden;
+  color: var(--bss-light-ice);
+  background-color: var(--bss-midnight);
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+/* The studio's own collage backgrounds; smaller copies on phones. */
+.guide[data-kind='bite'] .g-section[data-type='biteCover'] {
+  background-image: url('/studio-assets/bg-cover.webp');
+  background-position: center;
+}
+.guide[data-kind='bite'] .g-section[data-type='intro'] {
+  background-image: url('/studio-assets/bg-intro.webp');
+  /* Fit to width so the packaging row stays a top-right band however long the page runs. */
+  background-color: var(--bss-midnight);
+  background-size: 100% auto;
+  background-position: right top;
+}
+.guide[data-kind='bite'] .g-section[data-type='closing'] {
+  background-image: url('/studio-assets/bg-closing.webp');
+  background-position: left center;
+}
+@container guide (max-width: 720px) {
+  .guide[data-kind='bite'] .g-section[data-type='biteCover'] { background-image: url('/studio-assets/bg-cover-sm.webp'); background-position: left top; }
+  .guide[data-kind='bite'] .g-section[data-type='intro'] { background-image: url('/studio-assets/bg-intro-sm.webp'); }
+  .guide[data-kind='bite'] .g-section[data-type='closing'] { background-image: url('/studio-assets/bg-closing-sm.webp'); }
+}
+.b-cover {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 24px;
+  min-height: min(70cqi, 640px);
+  align-content: center;
+  text-align: left;
+}
+.b-cover__title {
+  margin: 0;
+  font-family: var(--b-brush);
+  font-weight: 400;
+  font-size: clamp(56px, 13cqi, 170px);
+  line-height: 0.9;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  transform-origin: left bottom;
+  color: var(--bss-pale-ice);
+}
+.b-cover__title span {
+  display: block;
+  padding-left: 0.6em;
+}
+.b-cover__kicker {
+  margin: 0;
+  max-width: 9em;
+  padding-left: clamp(60px, 14cqi, 220px);
+  font-family: var(--b-script);
+  font-size: clamp(34px, 6cqi, 76px);
+  line-height: 1;
+  color: var(--bss-coral);
+  transform: rotate(-8deg);
+}
+.b-cover__meta {
+  justify-self: end;
+  display: grid;
+  gap: 10px;
+  text-align: right;
+  font-size: clamp(13px, 1.4cqi, 17px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.b-cover__meta p {
+  margin: 0;
+}
+.b-cover__studio {
+  margin-top: 18px !important;
+  font-family: var(--b-brush);
+  font-weight: 400;
+  font-size: clamp(28px, 4cqi, 52px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.b-intro {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 32px;
+  text-align: left;
+}
+.b-intro .b-brush {
+  max-width: 22ch;
+  font-size: clamp(34px, 5.2cqi, 66px);
+}
+.b-intro__body {
+  max-width: none;
+  font-size: 15px;
+  color: var(--bss-light-ice);
+}
+.b-intro__body h3 {
+  margin: 0 0 6px;
+  font-family: var(--b-brush);
+  font-weight: 400;
+  font-size: clamp(24px, 2.8cqi, 34px);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--bss-coral);
+}
+.b-intro__body .g-rich-col {
+  /* Divided by a rule, not boxed: the design system uses rules, never cards or shadows. */
+  padding: 18px 0 0;
+  border-radius: 0;
+  background: none;
+  border-top: 2px solid var(--bss-pale-ice);
+}
+.b-intro__body .g-rich-col:nth-child(3n) h3 {
+  color: var(--bss-teal);
+}
+.b-intro__body strong {
+  color: var(--bss-teal);
+  font-weight: 600;
+}
+.b-closing {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+  min-height: min(56cqi, 560px);
+  text-align: left;
+}
+.b-closing .b-brush {
+  font-size: clamp(48px, 8cqi, 110px);
+  color: var(--bss-teal);
+  transform: rotate(-3deg);
+}
+.b-closing__body {
+  margin-top: 24px;
+  max-width: 22ch;
+  font-size: clamp(22px, 2.8cqi, 36px);
+  line-height: 1.3;
+}
+.b-closing .b-script {
+  margin: 20px 0 0;
+  font-size: clamp(36px, 5cqi, 64px);
+  color: var(--bss-coral);
+}
+.b-closing__studio {
+  display: grid;
+  gap: 24px;
+  justify-items: end;
+  text-align: right;
+}
+.b-closing__name {
+  font-size: clamp(40px, 6.5cqi, 92px);
+  max-width: 6ch;
+  line-height: 0.92;
+  color: var(--bss-light-ice);
+}
+.b-closing__contact {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+@container guide (max-width: 720px) {
+  .b-closing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .b-closing__studio {
+    justify-items: start;
+    text-align: left;
+  }
+  .b-cover__meta {
+    justify-self: start;
+    text-align: left;
+  }
+}
+
+/* Creative direction: the proposed palette as a color strip */
+.guide[data-kind='bite'] .g-section[data-type='direction'] .g-heading {
+  /* The direction's name, as a large pill under the page title. */
+  display: inline-block;
+  padding: 0.4em 0.9em;
+  border-radius: 999px;
+  background: #111111;
+  color: #fff;
+  font-size: clamp(18px, 1.9cqi, 26px);
+  line-height: 1.1;
+}
+.guide[data-kind='bite'] .g-section[data-type='direction'] .g-eyebrow {
+  display: block;
+  font-family: var(--g-heading-font);
+  font-weight: 800;
+  font-size: var(--b-h1);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #111111;
+  margin: 0 0 16px;
+}
+
+/* Studio-side notice buttons */
+.g-notice__btn {
+  margin-left: 6px;
+  padding: 2px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Print / PDF: landscape letter (11 × 8.5 in). Each section starts a new page;
+   the footer strip (brand · section, page number) comes from PrintPages in GuideView.
+   ========================================================================== */
+@page {
+  size: 11in 8.5in;
+  margin: 0 0 0.45in 0;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .guide,
+  .guide * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .g-notice,
+  .g-nav,
+  .g-topbar,
+  .g-mobile-menu,
+  .g-footer,
+  .g-why,
+  .g-updated,
+  .g-hidden-tag {
+    display: none !important;
+  }
+  [data-print-only] {
+    display: block;
+  }
+  .g-frame,
+  .g-frame--sidebar {
+    display: block;
+  }
+  .guide[data-mode='client'] .g-section__inner {
+    animation: none !important;
+  }
+  /* Lay pages out like a ~1550px-wide screen, scaled onto the 11in page. */
+  .guide {
+    --pz: 0.68;
+    --page-h: calc(8.05in / var(--pz));
+    zoom: var(--pz);
+  }
+  .g-section {
+    break-before: page;
+    min-height: var(--page-h);
+    /* No bottom padding: when a section ends right at the bottom of a page, padding alone would spill onto a blank page. */
+    padding: 0.55in 0.75in 0;
+    border-top: 0 !important;
+  }
+  .g-section:is([data-type='biteCover'], [data-type='cover']) {
+    min-height: calc(8.5in / var(--pz));
+  }
+  .g-section[data-collage='true'] {
+    padding: 0;
+  }
+  /* Keep the left rule visible on paper once the page is scaled down. */
+  .guide[data-kind='bite'] .g-section::before {
+    width: 3px;
+  }
+  .g-collage-layout {
+    min-height: var(--page-h);
+  }
+  .g-collage-layout__text {
+    padding: 0.5in 0.6in;
+  }
+  .g-section:is([data-type='biteCover'], [data-type='intro'], [data-type='closing'], [data-type='cover']) {
+    display: grid;
+    align-content: center;
+  }
+  .b-cover,
+  .b-closing {
+    min-height: 0;
+  }
+  main > .g-section:first-child {
+    break-before: auto;
+  }
+  .g-card,
+  .g-swatch,
+  .g-type,
+  .g-pair,
+  .g-misuse__item,
+  .g-table tr,
+  .g-package,
+  .g-pillar,
+  .g-scale__row,
+  figure {
+    break-inside: avoid;
+  }
+  .g-heading,
+  .g-eyebrow,
+  .g-pill,
+  h3 {
+    break-after: avoid;
+  }
+}
+
+/* Bite Guide: statement labels are pills sized to their text. */
+.guide[data-kind='bite'] .g-statement__label {
+  justify-self: start;
+  width: fit-content;
+}
+
+.b-closing .b-closing__name {
+  color: var(--bss-light-ice);
+  transform: none;
+}
+/* Every package leaves the same room on top, so the name bubbles line up whether or not one is flagged. */
+.g-package {
+  padding-top: 30px;
+}
+.g-package__flag {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: auto;
+  margin: 0;
+  line-height: 1;
+  font-size: 26px;
+  transform: rotate(-4deg);
+}
+.guide[data-kind='bite'] .g-contents__title {
+  margin-bottom: var(--b-gap);
+}
+
+@media print {
+  .b-intro__body {
+    font-size: 13.5px;
+  }
+  .b-intro {
+    gap: 20px;
+  }
+}
+
+/* Studio logo and decorations on the dark pages */
+.b-logo {
+  margin: 0;
+  line-height: 0;
+}
+.b-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.b-cover__studio.b-logo {
+  justify-self: end;
+  width: min(100%, clamp(220px, 34cqi, 440px));
+}
+.b-closing__name.b-logo {
+  max-width: none;
+  width: clamp(160px, 24cqi, 300px);
+  transform: none;
+}
+.b-deco {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+/* The cover lets its decorations sit against the page edges, not the content box. */
+.g-section[data-type='biteCover'] .b-cover,
+.g-section[data-type='biteCover'] .g-section__inner,
+.g-section[data-type='biteCover'] .g-grid,
+.g-section[data-type='biteCover'] .g-block {
+  position: static;
+  transform: none !important;
+  animation: none !important;
+}
+.b-cover > :not(.b-deco) {
+  position: relative;
+  z-index: 1;
+}
+.b-deco--berry {
+  left: -1%;
+  bottom: -4%;
+  width: clamp(120px, 21cqi, 300px);
+  transform: scaleX(-1) rotate(-28deg);
+}
+.b-deco--star {
+  width: clamp(18px, 2.6cqi, 38px);
+}
+.b-deco--s1 { top: 4%; left: 40%; }
+.b-deco--s2 { top: 30%; right: 2%; width: clamp(26px, 3.6cqi, 52px); }
+.b-deco--s3 { bottom: 26%; left: 48%; }
+@container guide (max-width: 720px) {
+  .b-cover__studio.b-logo { justify-self: start; }
+  .b-deco--berry { width: 96px; opacity: 0.7; }
+}
+
+
+/* The note beside the packages starts level with the package bubbles. */
+.g-packages__aside {
+  padding-top: 30px;
+}
+@container guide (max-width: 820px) {
+  .g-packages__aside {
+    padding-top: 0;
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Brand Core (Bite Guide): readable chips and rule-divided audience columns */
+.guide[data-kind='bite'] .g-statement__list li {
+  font-family: var(--g-body-font);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border: 1.5px solid #111111;
+}
+.guide[data-kind='bite'] .g-statement__text .g-rich-col {
+  padding: 16px 0 0;
+  border-radius: 0;
+  background: none;
+  border-top: 2px solid #111111;
+}
+.guide[data-kind='bite'] .g-statement__text .g-rich-col h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.guide[data-kind='bite'] .g-section[data-type='core'] .g-statement,
+.guide[data-kind='bite'] .g-section[data-type='core'] .g-statement__text {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.guide[data-kind='bite'] .g-section[data-type='core'] .g-quote blockquote p {
+  font-size: clamp(22px, 2.2cqi, 30px);
+}
+/* Personality traits as a plain list (they're phrases, not tags). */
+.guide[data-kind='bite'] .g-statement[data-field='personality'] .g-statement__list {
+  display: grid;
+  gap: 0;
+}
+.guide[data-kind='bite'] .g-statement[data-field='personality'] .g-statement__list li {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.guide[data-kind='bite'] .g-statement[data-field='personality'] .g-statement__list li:first-child {
+  padding-top: 0;
+}
+
+/* Client Journey (Bite Guide): the table across the page, stages numbered */
+.guide[data-kind='bite'] .g-section[data-type='journey'] .g-text {
+  max-width: 72ch;
+}
+.guide[data-kind='bite'] .g-table {
+  counter-reset: stage;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.guide[data-kind='bite'] .g-table th {
+  padding-bottom: 12px;
+}
+.guide[data-kind='bite'] .g-table td {
+  padding: 18px 24px 18px 0;
+}
+.guide[data-kind='bite'] .g-table td:first-child {
+  width: 24%;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.guide[data-kind='bite'] .g-table td:nth-child(2) {
+  width: 36%;
+}
+.guide[data-kind='bite'] .g-table tbody tr {
+  counter-increment: stage;
+}
+.guide[data-kind='bite'] .g-table td:first-child::before {
+  content: counter(stage, decimal-leading-zero);
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.guide[data-kind='bite'] .g-table td li + li {
+  margin-top: 4px;
+}
+.guide[data-kind='bite'] .g-table__note {
+  max-width: 72ch;
+}
+
+/* In a stacked section the note sits the same 16px under its block as everywhere else. */
+.g-stack > .g-why {
+  margin-top: calc(16px - var(--g-gap));
+}
+
+/* Contents page: the photo fills the right half, edge to edge, like a collage page. */
+.g-collage-layout__media > .g-figure {
+  flex: 1;
+  margin: 0;
+  display: flex;
+}
+.g-collage-layout__media > .g-figure .g-figure__frame {
+  flex: 1;
+  position: relative;
+  border-radius: 0;
+  aspect-ratio: auto;
+  min-height: 100%;
+}
+.g-collage-layout__media > .g-figure img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@container guide (max-width: 760px) {
+  .g-collage-layout__media > .g-figure .g-figure__frame {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+  }
+}
+
+/* Clear space between back-to-back collage pages, so each page's pictures read as their own set. */
+.guide[data-kind='bite'] .g-section[data-collage='true'] + .g-section[data-collage='true'] {
+  margin-top: 64px;
+}
+.guide[data-kind='bite'] .g-section[data-collage='true'] + .g-section[data-collage='true']::after {
+  /* a short rule centered in that space */
+  content: '';
+  position: absolute;
+  top: -33px;
+  left: var(--g-pad);
+  right: var(--g-pad);
+  height: 2px;
+  background: #111111;
+}
+@media print {
+  .guide[data-kind='bite'] .g-section[data-collage='true'] + .g-section[data-collage='true'] {
+    margin-top: 0;
+  }
+  .guide[data-kind='bite'] .g-section[data-collage='true'] + .g-section[data-collage='true']::after {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Cover, Brand With Bite and closing: matched to the studio's own slides
+   (THE BITE GUIDE.pdf). Each fills a 16:9 page on wide screens.
+   ========================================================================== */
+@container guide (min-width: 761px) {
+  .guide[data-kind='bite'] .g-section:is([data-type='biteCover'], [data-type='intro']) {
+    min-height: calc(100cqi * 0.5625);
+    display: grid;
+    align-content: center;
+  }
+}
+
+/* Cover: one-line title across the top, script kicker left, details and logo right, strawberry bottom-left */
+.b-cover {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'title title'
+    'kicker meta';
+  align-items: start;
+  gap: clamp(16px, 3cqi, 48px) 24px;
+  min-height: 0;
+}
+.b-cover__title {
+  grid-area: title;
+  white-space: nowrap;
+  font-size: clamp(48px, 11.4cqi, 190px);
+  line-height: 0.95;
+  transform: rotate(-3deg);
+  transform-origin: left center;
+}
+.b-cover__title span {
+  display: inline;
+  padding: 0;
+}
+.b-cover__kicker {
+  grid-area: kicker;
+  max-width: 7.5em;
+  padding-left: clamp(60px, 11cqi, 190px);
+  margin-top: clamp(8px, 2cqi, 32px);
+  font-size: clamp(34px, 5.4cqi, 88px);
+  line-height: 1.15;
+  transform: rotate(-10deg);
+}
+.b-cover__meta {
+  grid-area: meta;
+  justify-self: end;
+  gap: 6px;
+  font-size: clamp(12px, 1.25cqi, 18px);
+  letter-spacing: 0.02em;
+  line-height: 1.7;
+}
+.b-cover__studio.b-logo {
+  margin-top: clamp(24px, 5cqi, 80px) !important;
+  width: min(100%, clamp(220px, 36cqi, 560px));
+}
+.b-deco--berry {
+  left: -1%;
+  bottom: 2%;
+  width: clamp(120px, 19cqi, 290px);
+  transform: scaleX(-1) rotate(-20deg);
+}
+.b-deco--s1 { top: 5%; left: 39%; }
+.b-deco--s2 { top: 20%; right: 4%; width: clamp(26px, 4cqi, 64px); }
+.b-deco--s3 { top: 52%; left: 47%; width: clamp(22px, 3.2cqi, 48px); }
+.b-deco--s4 { bottom: 6%; right: 3%; }
+
+/* Brand With Bite: two-line headline, then three columns: the opener, Why this matters, What this guide is designed to do */
+.b-intro {
+  gap: clamp(24px, 4cqi, 56px);
+}
+.b-intro .b-brush {
+  max-width: 13em;
+  font-size: clamp(30px, 3.9cqi, 62px);
+  line-height: 1.02;
+}
+.b-intro__body {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(24px, 4cqi, 64px);
+  row-gap: 0;
+  align-items: start;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--bss-light-ice);
+}
+.b-intro__body > :not(.g-rich-cols) {
+  grid-column: 1;
+  margin: 0 0 1em;
+}
+.b-intro__body > .g-rich-cols {
+  grid-column: 2 / 4;
+  grid-row: 1 / span 20;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 4cqi, 64px);
+}
+.b-intro__body .g-rich-col {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  gap: 0.7em;
+}
+.b-intro__body h3 {
+  margin: 0 0 0.3em;
+  font-size: clamp(24px, 2.6cqi, 40px);
+  line-height: 1.05;
+  color: var(--bss-coral);
+}
+.b-intro__body .g-rich-col:nth-child(2) h3 {
+  color: var(--bss-teal);
+}
+.b-intro__body > p strong,
+.b-intro__body .g-rich-col:nth-child(2) strong {
+  color: var(--bss-teal);
+}
+.b-intro__body .g-rich-col:nth-child(1) strong {
+  color: var(--bss-coral);
+}
+.b-intro__body ul {
+  margin: 0;
+}
+
+@container guide (max-width: 760px) {
+  .b-cover {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'title' 'kicker' 'meta';
+  }
+  .b-cover__title { white-space: normal; }
+  .b-cover__meta { justify-self: start; }
+  .b-intro__body,
+  .b-intro__body > .g-rich-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .b-intro__body > .g-rich-cols {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+/* Keep the intro headline clear of the packaging and apple at the top right. */
+.b-intro .b-brush {
+  max-width: 46%;
+}
+@container guide (max-width: 760px) {
+  .b-intro .b-brush { max-width: none; margin-top: 90px; }
+}
+.b-intro .b-brush {
+  font-size: clamp(28px, 3.3cqi, 54px);
+  max-width: 44%;
+}
+@media print {
+  /* In the PDF these pages fill the whole letter page, not a 16:9 box. */
+  .guide[data-kind='bite'] .g-section[data-type='intro'] {
+    min-height: var(--page-h);
+  }
+  .guide[data-kind='bite'] .g-section[data-type='biteCover'] {
+    min-height: calc(8.5in / var(--pz));
+  }
+}
+
+/* Cover (Dec 2): the strawberry and stars live in the background; the title runs nearly full width. */
+.guide[data-kind='bite'] .g-section[data-type='biteCover'] {
+  background-position: center;
+}
+.b-cover__title {
+  font-size: clamp(52px, 14.2cqi, 240px);
+  transform: rotate(-2deg);
+}
+.b-cover__kicker {
+  padding-left: clamp(70px, 15cqi, 260px);
+}
+
+/* Brand With Bite: content sits higher on the page. */
+@container guide (min-width: 761px) {
+  .guide[data-kind='bite'] .g-section[data-type='intro'] {
+    align-content: start;
+    padding-top: clamp(32px, 4cqi, 64px);
+  }
+  .b-intro .b-brush {
+    margin-top: clamp(16px, 3cqi, 48px);
+  }
+}
+
+/* Closing signature: the studio's hand-drawn heart beside the name */
+.b-closing__sign {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.b-heart {
+  height: 1.5em;
+  width: auto;
+  transform: rotate(8deg);
+}
+
+/* Testimonials: each one is a photo half and a text half; the photo side is chosen per testimonial. */
+.g-section[data-type='testimonials'] {
+  padding: 0;
+}
+.g-section[data-type='testimonials'] .g-section__inner {
+  max-width: none;
+}
+.b-testimonials__empty {
+  padding: var(--s-pad, 64px) var(--g-pad);
+  display: grid;
+  gap: 24px;
+}
+.b-testimonials {
+  display: grid;
+  text-align: left;
+}
+.b-testimonial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: min(90svh, 860px);
+}
+.b-testimonial[data-side] {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+.b-testimonial[data-side='right'] {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+.b-testimonial[data-side='right'] .b-testimonial__media {
+  order: 2;
+}
+.b-testimonial__media {
+  position: relative;
+  background: #fff;
+}
+.b-testimonial__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.b-testimonial__text {
+  display: grid;
+  gap: 24px;
+  align-content: center;
+  padding: clamp(40px, 5cqi, 72px) var(--g-pad);
+}
+.b-testimonial__highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.b-testimonial__highlights li {
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #111111;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.b-testimonial__quote {
+  margin: 0;
+  padding-top: 20px;
+  border-top: 2px solid #111111;
+}
+.b-testimonial__quote blockquote {
+  margin: 0;
+  display: grid;
+  gap: 0.9em;
+}
+.b-testimonial__quote blockquote p {
+  margin: 0;
+  font-size: clamp(14.5px, 1.2cqi, 17px);
+  line-height: 1.6;
+}
+.b-testimonial__quote blockquote p:first-child {
+  font-size: clamp(17px, 1.5cqi, 21px);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.b-testimonial__quote figcaption {
+  display: grid;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.b-testimonial__quote figcaption span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.b-testimonial__link {
+  justify-self: start;
+  font-weight: 700;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+@container guide (max-width: 760px) {
+  .b-testimonial[data-side],
+  .b-testimonial[data-side='right'] {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .b-testimonial[data-side='right'] .b-testimonial__media {
+    order: 0;
+  }
+  .b-testimonial__media {
+    aspect-ratio: 4 / 3;
+  }
+}
+@media print {
+  .b-testimonial {
+    min-height: var(--page-h);
+    break-inside: avoid;
+  }
+  .b-testimonial + .b-testimonial {
+    break-before: page;
+  }
+  .b-testimonial__text {
+    padding: 0.4in 0.55in;
+    gap: 16px;
+  }
+  .b-testimonial__quote blockquote p {
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .b-testimonial__quote blockquote p:first-child {
+    font-size: 15.5px;
+  }
+}
+
+/* Matched to the studio's cover and Brand With Bite slides (Dec 2 references). */
+.b-cover__title {
+  font-size: clamp(52px, 15.2cqi, 300px);
+  transform: rotate(-5deg);
+  transform-origin: left bottom;
+  margin-top: clamp(24px, 4cqi, 80px);
+}
+.b-cover {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  row-gap: clamp(16px, 2cqi, 40px);
+}
+.b-cover__kicker {
+  max-width: 9.5em;
+  padding-left: clamp(60px, 15cqi, 300px);
+  margin-top: 0;
+  font-size: clamp(34px, 5.2cqi, 100px);
+  line-height: 1.25;
+  transform: rotate(-9deg);
+}
+.b-cover__meta {
+  align-self: center;
+  font-size: clamp(12px, 1.2cqi, 22px);
+  line-height: 2;
+}
+.b-cover__studio.b-logo {
+  margin-top: clamp(24px, 5cqi, 100px) !important;
+  width: min(100%, clamp(220px, 36cqi, 700px));
+}
+@container guide (min-width: 761px) {
+  .b-intro {
+    gap: clamp(24px, 3.4cqi, 64px);
+  }
+  .b-intro .b-brush {
+    font-size: clamp(30px, 4.1cqi, 80px);
+    max-width: 44%;
+  }
+  .b-intro__body {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 2.45fr);
+    column-gap: clamp(24px, 4cqi, 80px);
+    font-size: clamp(14px, 1.15cqi, 22px);
+    line-height: 1.85;
+  }
+  .b-intro__body > .g-rich-cols {
+    grid-column: 2;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+  .b-intro__body h3 {
+    font-size: clamp(24px, 2.8cqi, 54px);
+  }
+}
+/* These three pages are full slides: their content uses the whole width, not the reading column. */
+.guide[data-kind='bite'] .g-section:is([data-type='biteCover'], [data-type='intro']) .g-section__inner {
+  max-width: none;
+  width: 100%;
+}
+.guide[data-kind='bite'] .g-section:is([data-type='biteCover'], [data-type='intro']) {
+  padding-left: 5.5cqi;
+  padding-right: 5.5cqi;
+}
+.b-cover__kicker {
+  max-width: none;
+  white-space: nowrap;
+}
+.b-cover__kicker br + * { display: inline; }
+/* Size everything on these slides against the slide itself (not the whole window with the side menu). */
+.guide[data-kind='bite'] .g-section:is([data-type='biteCover'], [data-type='intro']) > * {
+  container-type: inline-size;
+}
+.b-cover__kicker {
+  white-space: normal;
+  max-width: 8.8em;
+}
+.b-intro__body p {
+  margin-bottom: 1.1em;
+}
+/* Slide-relative sizes (cqi = % of the slide's content width), tuned against the studio's own slides. */
+.b-cover__title {
+  font-size: clamp(52px, 18.6cqi, 420px);
+}
+.b-cover__kicker {
+  font-size: clamp(30px, 7.4cqi, 160px);
+  max-width: 7.6em;
+  padding-left: clamp(50px, 16cqi, 340px);
+}
+.b-cover__meta {
+  font-size: clamp(11px, 1.55cqi, 34px);
+}
+.b-cover__studio.b-logo {
+  width: min(100%, clamp(200px, 40cqi, 900px));
+}
+@container guide (min-width: 761px) {
+  .b-intro .b-brush {
+    font-size: clamp(28px, 5.9cqi, 130px);
+    max-width: 48%;
+  }
+  .b-intro__body {
+    font-size: clamp(13px, 1.75cqi, 36px);
+  }
+  .b-intro__body h3 {
+    font-size: clamp(22px, 4cqi, 84px);
+  }
+}
+.b-cover__title {
+  font-size: clamp(52px, 20cqi, 440px);
+}
+.b-cover__kicker {
+  font-size: clamp(30px, 9cqi, 190px);
+}
+@container guide (min-width: 761px) {
+  .b-intro .b-brush {
+    font-size: clamp(28px, 4.9cqi, 110px);
+    max-width: 52%;
+  }
+  .b-intro__body {
+    font-size: clamp(13px, 1.6cqi, 32px);
+  }
+}
+@container guide (min-width: 761px) {
+  .b-intro .b-brush { max-width: 45%; }
+  .b-intro { gap: clamp(24px, 5cqi, 110px); }
+}
+@container guide (max-width: 760px) {
+  .b-cover { grid-template-columns: minmax(0, 1fr); }
+  .b-cover__kicker { padding-left: 12%; font-size: 34px; max-width: 8em; }
+  .b-cover__title { white-space: normal; font-size: 64px; }
+}
+@media print {
+  /* Letter is squarer than the 16:9 artwork: keep the strawberry's edge in view. */
+  .guide[data-kind='bite'] .g-section[data-type='biteCover'] { background-position: left center; }
+}
+
+/* Cover: exactly the artwork's 16:9 so the whole strawberry shows; anchored bottom-left if anything must crop. */
+.guide[data-kind='bite'] .g-section[data-type='biteCover'] {
+  background-position: left bottom;
+}
+@container guide (min-width: 761px) {
+  .guide[data-kind='bite'] .g-section[data-type='biteCover'] {
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    padding-top: 3cqi;
+    padding-bottom: 3cqi;
+  }
+  .b-cover__title { margin-top: 2cqi; }
+  .b-cover { row-gap: 1.5cqi; }
+  .b-cover__studio.b-logo { margin-top: 3cqi !important; }
+}
+@media print {
+  .guide[data-kind='bite'] .g-section[data-type='biteCover'] {
+    aspect-ratio: auto;
+    min-height: calc(8.5in / var(--pz));
+    background-position: left center;
+  }
+}
+
+/* Let's Make It Happen (Dec 2): the intro and annual fees run across the top, the packages sit two across below. */
+.g-packages {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+}
+.g-packages__aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  column-gap: 48px;
+  align-items: start;
+  padding: 0 0 28px;
+  border-right: 0;
+  border-bottom: 2px solid var(--s-heading, var(--g-ink));
+}
+.g-packages__aside > .g-text {
+  display: contents;
+}
+.g-packages__aside > .g-text > :first-child {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.g-packages__aside > .g-text > :not(:first-child) {
+  grid-column: 2;
+  margin: 0;
+}
+.g-packages__aside > .g-text > ul {
+  margin-top: 6px;
+  columns: 2;
+  column-gap: 24px;
+}
+.g-packages__aside > .g-text > ul li {
+  break-inside: avoid;
+}
+.g-packages__aside > .g-packages__note {
+  grid-column: 1;
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-style: italic;
+}
+.g-packages__list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px;
+}
+@container guide (max-width: 760px) {
+  .g-packages__aside,
+  .g-packages__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g-packages__aside > .g-text > :first-child,
+  .g-packages__aside > .g-text > :not(:first-child),
+  .g-packages__aside > .g-packages__note {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .g-packages__aside > .g-text > ul { columns: 1; }
+}
+
+/* Closing: exactly the artwork's 16:9, so the ink and paper stay at the edges and clear of the text. */
+@container guide (min-width: 761px) {
+  .guide[data-kind='bite'] .g-section[data-type='closing'] {
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    display: grid;
+    align-content: center;
+    padding-top: 3cqi;
+    padding-bottom: 3cqi;
+    padding-left: 12%;
+    background-position: left center;
+  }
+  .b-closing {
+    min-height: 0;
+  }
+}
+@media print {
+  .guide[data-kind='bite'] .g-section[data-type='closing'] {
+    aspect-ratio: auto;
+    min-height: var(--page-h);
+  }
+}
+.g-packages__aside > .g-text > :first-child {
+  grid-row: 1 / span 4;
+}
+.g-packages__aside > .g-packages__note {
+  grid-column: 2;
+  margin-top: 12px;
+}
+@container guide (max-width: 760px) {
+  .g-packages__aside > .g-packages__note { grid-column: 1; }
+}
+
+/* Closing: scales as one picture at any width (sizes are % of the slide), text kept clear of the ink on the left. */
+@container guide (min-width: 761px) {
+  .guide[data-kind='bite'] .g-section[data-type='closing'] {
+    padding-left: 19%;
+    padding-right: 6%;
+  }
+  .guide[data-kind='bite'] .g-section[data-type='closing'] > * {
+    container-type: inline-size;
+  }
+  .b-closing {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 4cqi;
+    align-items: center;
+  }
+  .b-closing .b-brush {
+    font-size: 8.6cqi;
+    max-width: none;
+  }
+  .b-closing__body {
+    margin-top: 2.5cqi;
+    max-width: none;
+    font-size: 3.5cqi;
+    line-height: 1.3;
+  }
+  .b-closing .b-script {
+    margin-top: 2.5cqi;
+    font-size: 4.6cqi;
+  }
+  .b-closing__name.b-logo {
+    width: 30cqi;
+  }
+  .b-closing__studio {
+    gap: 3cqi;
+  }
+  .b-closing__contact {
+    font-size: 1.55cqi;
+  }
+}
+
+/* Back-to-back collage pages: space and a rule between them, inside the page so the left line stays continuous. */
+.guide[data-kind='bite'] .g-section[data-collage='true'] + .g-section[data-collage='true'] {
+  margin-top: 0;
+  padding-top: 64px;
+}
+.guide[data-kind='bite'] .g-section[data-collage='true'] + .g-section[data-collage='true']::after {
+  top: 31px;
+}
+@media print {
+  .guide[data-kind='bite'] .g-section[data-collage='true'] + .g-section[data-collage='true'] {
+    padding-top: 0;
+  }
+}
+@container guide (min-width: 761px) {
+  .guide[data-kind='bite'] .g-section[data-type='closing'] > * { width: 100%; }
+}
+@container guide (min-width: 761px) {
+  .b-closing .b-script { font-size: 5.6cqi; }
+}
