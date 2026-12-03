@@ -311,11 +311,13 @@ export function PackagesBlock({ block, bundle, mode }: BlockProps<'packages'>) {
       <div className="g-packages__list">
         {packages.map((p) => (
           <article key={p.id} className={cx('g-package', p.id === highlightId && 'g-package--highlight')} data-testid="package">
-            <h3 className="g-pill g-package__name">
-              {p.name}
-              {p.price.trim() ? `: ${p.price}` : ''}
-            </h3>
-            {p.id === highlightId && highlightLabel.trim() ? <span className="g-package__flag b-script">{highlightLabel}</span> : null}
+            <div className="g-package__head">
+              <h3 className="g-pill g-package__name">
+                {p.name}
+                {p.price.trim() ? `: ${p.price}` : ''}
+              </h3>
+              {p.id === highlightId && highlightLabel.trim() ? <span className="g-package__flag b-script">{highlightLabel}</span> : null}
+            </div>
             {p.subtitle.trim() ? <p className="g-package__subtitle">{p.subtitle}</p> : null}
             {p.summary.trim() ? <p className="g-package__summary">{p.summary}</p> : null}
             {hasText(p.includes) ? <RichText value={p.includes} colors={bundle.colors} className="g-package__includes g-text" /> : null}

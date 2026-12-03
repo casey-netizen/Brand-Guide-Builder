@@ -773,19 +773,24 @@
   color: var(--bss-light-ice);
   transform: none;
 }
-/* Every package leaves the same room on top, so the name bubbles line up whether or not one is flagged. */
-.g-package {
-  padding-top: 30px;
+/* "Most popular" sits to the right of its package's name bubble, in Hot Coral. */
+.g-package__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+}
+.g-package__head .g-package__name {
+  margin: 0;
 }
 .g-package__flag {
-  position: absolute;
-  top: 0;
-  left: 10px;
-  right: auto;
+  position: static;
   margin: 0;
   line-height: 1;
-  font-size: 26px;
-  transform: rotate(-4deg);
+  font-size: 44px;
+  color: var(--bss-coral);
+  transform: rotate(-5deg);
+  white-space: nowrap;
 }
 .guide[data-kind='bite'] .g-contents__title {
   margin-bottom: var(--b-gap);
