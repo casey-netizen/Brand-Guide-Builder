@@ -3,6 +3,7 @@
  * Every change to data goes through these functions. Keeping writes in one
  * place means Phase 2 can swap them for database calls without touching the UI.
  */
+import { CATEGORY_FOLDERS } from '../naming';
 import { buildSection, makeBlock } from '../model/templates';
 import { BITE_SECTION_TYPES, biteTemplates } from '../model/studio-defaults';
 import { findGuide } from './selectors';
@@ -524,11 +525,28 @@ export function deleteTypeface(typefaceId: ID) {
 
 /* -------------------------------- assets ----------------------------- */
 
-export function updateAsset(assetId: ID, patch: Partial<Pick<BrandAsset, 'name' | 'description' | 'category' | 'usage' | 'published' | 'folder'>>) {
+export function updateAsset(assetId: ID, patch: Partial<Pick<BrandAsset, 'name' | 'description' | 'category' | 'usage' | 'published' | 'folder' | 'coverVariant'>>) {
   mutate((db) => {
     const a = db.brandAssets.find((x) => x.id === assetId);
     if (!a) return;
+    let nextFolder = patch.folder;
+    // A new category moves the item into that category's folder (keeping any subfolder under the old one).
+    if (patch.category && patch.category !== a.category && nextFolder === undefined) {
+      const from = CATEGORY_FOLDERS[a.category];
+      const to = CATEGORY_FOLDERS[patch.category];
+      nextFolder = a.folder.startsWith(`${from}/`) ? to + a.folder.slice(from.length) : to;
+    }
+    const prevFolder = a.folder;
     Object.assign(a, patch, { updatedAt: nowISO() });
+    if (nextFolder !== undefined) {
+      a.folder = nextFolder;
+      // Keep download paths in step, so the client's ZIP matches the library folders.
+      const from = prevFolder.replace(/\/+$/, '');
+      const to = nextFolder.trim().replace(/\/+$/, '');
+      if (from && to && from !== to) {
+        for (const f of a.files) if (f.path.startsWith(`${from}/`)) f.path = to + f.path.slice(from.length);
+      }
+    }
     touchBrand(db, a.brandId);
   });
 }
@@ -543,6 +561,7 @@ export function updateAssetVariant(
     const a = db.brandAssets.find((x) => x.id === assetId);
     if (!a) return;
     const nextName = patch.variant?.trim();
+    if (nextName && a.coverVariant === variant) a.coverVariant = nextName;
     for (const f of a.files) {
       if (f.variant !== variant) continue;
       if (nextName) f.variant = nextName;
@@ -609,23 +628,31 @@ export function removeAssetFile(assetId: ID, fileId: ID) {
   });
 }
 
-/** Remove an item from the library, and from any guide block or collage that shows it. */
+/** Remove items from the library, and from any guide block or collage that shows them. */
 export function deleteAsset(assetId: ID) {
+  deleteAssets([assetId]);
+}
+
+export function deleteAssets(assetIds: ID[]) {
+  const ids = new Set(assetIds);
   mutate((db) => {
-    const a = db.brandAssets.find((x) => x.id === assetId);
-    if (!a) return;
-    db.brandAssets = db.brandAssets.filter((x) => x.id !== assetId);
-    reindex(db.brandAssets.filter((x) => x.brandId === a.brandId).sort(byPosition));
+    const brands = new Set(db.brandAssets.filter((x) => ids.has(x.id)).map((x) => x.brandId));
+    if (!brands.size) return;
+    db.brandAssets = db.brandAssets.filter((x) => !ids.has(x.id));
+    for (const brandId of brands) {
+      reindex(db.brandAssets.filter((x) => x.brandId === brandId).sort(byPosition));
+      touchBrand(db, brandId);
+    }
     for (const b of db.contentBlocks) {
-      if (b.kind === 'image' && b.data.assetId === assetId) b.data.assetId = null;
-      if (b.kind === 'collage') for (const t of b.data.tiles) if (t.assetId === assetId) t.assetId = null;
+      if (b.kind === 'image' && b.data.assetId && ids.has(b.data.assetId)) b.data.assetId = null;
+      if (b.kind === 'collage') for (const t of b.data.tiles) if (t.assetId && ids.has(t.assetId)) t.assetId = null;
       if ((b.kind === 'logos' || b.kind === 'gallery' || b.kind === 'icons') && Array.isArray(b.data.assetIds)) {
-        b.data.assetIds = b.data.assetIds.filter((id) => id !== assetId);
+        b.data.assetIds = b.data.assetIds.filter((id) => !ids.has(id));
       }
     }
-    touchBrand(db, a.brandId);
   });
 }
+
 
 /* -------------------------------- guide ------------------------------ */
 

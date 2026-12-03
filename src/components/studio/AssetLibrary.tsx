@@ -20,7 +20,7 @@ import {
   type FolderNode,
 } from '@/lib/assets';
 import { ASSET_CATEGORIES, ASSET_CATEGORY_LABELS, type AssetCategory, type BrandAsset, type PreviewBackground } from '@/lib/model/types';
-import { addAssetFiles, addAssets, deleteAsset, removeAssetFile, updateAsset, updateAssetVariant } from '@/lib/store/actions';
+import { addAssetFiles, addAssets, deleteAsset, deleteAssets, removeAssetFile, updateAsset, updateAssetVariant } from '@/lib/store/actions';
 import { sectionsUsingAsset } from '@/lib/store/selectors';
 import { cx, formatBytes } from '@/lib/utils';
 import { useWorkspaceBundle } from './BrandWorkspace';
@@ -35,6 +35,11 @@ export function AssetLibrary() {
   const selected = assets.find((a) => a.id === selectedId) ?? null;
   const hiddenCount = assets.filter((a) => !a.published).length;
   const [plan, setPlan] = useState<PlannedItem[] | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [confirmBulk, setConfirmBulk] = useState(false);
+  const pickedAssets = assets.filter((a) => picked.includes(a.id));
+  const allVisiblePicked = visible.length > 0 && visible.every((a) => picked.includes(a.id));
+  const togglePick = (id: string, on: boolean) => setPicked((p) => (on ? [...p, id] : p.filter((x) => x !== id)));
 
   return (
     <div className="page page--wide">
@@ -86,12 +91,49 @@ export function AssetLibrary() {
             <p>Nothing in this folder yet.</p>
           </div>
         ) : (
+          <div className="asset-main">
+          <div className="bulk-bar" data-active={picked.length ? 'true' : undefined}>
+            <label className="bulk-bar__all">
+              <input
+                type="checkbox"
+                checked={allVisiblePicked}
+                ref={(el) => {
+                  if (el) el.indeterminate = picked.length > 0 && !allVisiblePicked;
+                }}
+                onChange={(e) =>
+                  setPicked((p) =>
+                    e.target.checked ? Array.from(new Set([...p, ...visible.map((a) => a.id)])) : p.filter((id) => !visible.some((a) => a.id === id)),
+                  )
+                }
+                data-testid="pick-all"
+              />
+              <span>{picked.length ? `${picked.length} selected` : `Select ${folder ? 'all in this folder' : 'all'}`}</span>
+            </label>
+            {picked.length ? (
+              <div className="row">
+                <button className="btn btn--sm" type="button" onClick={() => setPicked([])}>
+                  Clear
+                </button>
+                <button className="btn btn--sm btn--danger" type="button" onClick={() => setConfirmBulk(true)} data-testid="bulk-delete">
+                  <Icon name="trash" /> Delete {picked.length}
+                </button>
+              </div>
+            ) : null}
+          </div>
           <div className="asset-grid">
             {visible.map((a) => {
               const variants = variantsOf(a);
+              const isPicked = picked.includes(a.id);
               return (
+                <div key={a.id} className={cx('asset-card-wrap', isPicked && 'asset-card-wrap--picked')}>
+                <input
+                  type="checkbox"
+                  className="asset-card__pick"
+                  checked={isPicked}
+                  onChange={(e) => togglePick(a.id, e.target.checked)}
+                  aria-label={`Select ${a.name}`}
+                />
                 <button
-                  key={a.id}
                   type="button"
                   className={cx('asset-card', !a.published && 'asset-card--unpublished')}
                   aria-pressed={a.id === selectedId}
@@ -110,12 +152,29 @@ export function AssetLibrary() {
                     </span>
                   </span>
                 </button>
+                </div>
               );
             })}
+          </div>
           </div>
         )}
         {selected ? <AssetDetail key={selected.id} asset={selected} usedIn={sectionsUsingAsset(bundle, selected.id).map((s) => s.title)} folders={allFolders(tree)} /> : null}
       </div>
+      {confirmBulk ? (
+        <ConfirmDialog
+          title={`Delete ${pickedAssets.length} ${pickedAssets.length === 1 ? 'item' : 'items'}?`}
+          body={`Removes ${pickedAssets.length === 1 ? 'it' : 'them'} and ${fileCount(pickedAssets)} ${fileCount(pickedAssets) === 1 ? 'file' : 'files'} from the library, and from any pages that show ${pickedAssets.length === 1 ? 'it' : 'them'}. It can’t be undone.`}
+          confirmLabel={`Delete ${pickedAssets.length}`}
+          onClose={() => setConfirmBulk(false)}
+          onConfirm={() => {
+            const gone = pickedAssets;
+            deleteAssets(gone.map((a) => a.id));
+            gone.flatMap((a) => a.files).forEach((f) => void deleteStored(f.stored));
+            if (selectedId && gone.some((a) => a.id === selectedId)) setSelectedId(null);
+            setPicked([]);
+          }}
+        />
+      ) : null}
       {plan ? (
         <UploadReview
           plan={plan}
@@ -163,7 +222,8 @@ function FolderNavItem({ node, depth, current, onPick }: { node: FolderNode; dep
 
 function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: string[]; folders: string[] }) {
   const variants = variantsOf(asset);
-  const [variant, setVariant] = useState(variants[0] ?? '');
+  const cover = asset.coverVariant && variants.includes(asset.coverVariant) ? asset.coverVariant : variants[0];
+  const [variant, setVariant] = useState(cover ?? '');
   const current = variants.includes(variant) ? variant : variants[0];
   const files = current ? filesForVariant(asset, current) : [];
   const bg = files[0]?.background ?? 'light';
@@ -229,10 +289,24 @@ function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: st
         <div className="variant-list" role="group" aria-label="Color versions">
           {variants.map((v) => (
             <button key={v} type="button" className="chip" aria-pressed={v === current} onClick={() => setVariant(v)}>
+              {v === cover && variants.length > 1 ? <Icon name="star" /> : null}
               {v}
             </button>
           ))}
         </div>
+        {variants.length > 1 ? (
+          <p className="field__hint" style={{ marginTop: 8 }}>
+            {current === cover ? (
+              <>
+                <Icon name="star" /> {current} is the main preview, shown on the card and in the guide.
+              </>
+            ) : (
+              <button className="link-btn" type="button" onClick={() => updateAsset(asset.id, { coverVariant: current })} data-testid="set-cover">
+                Use {current} as the main preview
+              </button>
+            )}
+          </p>
+        ) : null}
         <div className="row row--wrap" style={{ marginTop: 10 }}>
           <UploadButton
             small

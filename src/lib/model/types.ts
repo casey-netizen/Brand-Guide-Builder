@@ -343,6 +343,8 @@ export interface BrandAsset {
   /** Unpublished assets never reach the client guide. */
   published: boolean;
   files: AssetFile[];
+  /** The color version shown as this item's main preview (defaults to the first). */
+  coverVariant?: string;
   position: number;
   createdAt: ISODate;
   updatedAt: ISODate;

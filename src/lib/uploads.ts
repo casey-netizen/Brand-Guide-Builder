@@ -17,20 +17,8 @@ export { splitName } from './naming';
 
 const VECTOR = /\.(svg|eps|ai|pdf)$/i;
 
-export const CATEGORY_FOLDERS: Record<AssetCategory, string> = {
-  'primary-logos': 'Logos/Primary Logos',
-  'secondary-logos': 'Logos/Secondary Logos',
-  'brand-marks': 'Logos/Brand Marks',
-  icons: 'Icons',
-  typography: 'Typography',
-  illustrations: 'Illustrations',
-  'patterns-textures': 'Patterns',
-  photography: 'Imagery',
-  'social-media': 'Social Media',
-  packaging: 'Packaging',
-  print: 'Print',
-  other: 'Other',
-};
+export { CATEGORY_FOLDERS } from './naming';
+import { CATEGORY_FOLDERS } from './naming';
 
 /** Planned upload: which files become which item, before anything is sent. */
 export interface PlannedItem {

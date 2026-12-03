@@ -202,6 +202,18 @@ await step('U1b. Review: tick items to combine them into one', async () => {
   await page.locator('[data-testid="asset-card"]', { hasText: 'Northstar Wordmark' }).click();
 });
 
+await step('U1c. Changing an item’s category moves it to that category’s folder (and its download paths)', async () => {
+  const panel = page.getByLabel('Asset details');
+  await page.locator('[data-testid="asset-card"]', { hasText: 'Sky Illustrations' }).click();
+  await panel.getByLabel('Category').selectOption('illustrations');
+  await until(async () => {
+    const a = (await server()).brands[0].data.brandAssets.find((x) => x.name === 'Sky Illustrations');
+    return a && a.folder === 'Illustrations' && a.files.every((f) => f.path.startsWith('Illustrations/'));
+  }, 'not moved');
+  await page.locator('.folder-nav').getByRole('button', { name: /Illustrations/ }).waitFor();
+  await page.locator('[data-testid="asset-card"]', { hasText: 'Northstar Wordmark' }).click();
+});
+
 await step('U2. Stored files are served safely, and uploads need a sign-in', async () => {
   const key = [...files.objects.keys()].find((k) => k.endsWith('.svg'));
   const r = await fetch(`${BASE}/f/${key.split('/').map(encodeURIComponent).join('/')}`);
@@ -219,6 +231,11 @@ await step('U3. Upload a version adds to the selected item', async () => {
   await panel.locator('.variant-list').getByRole('button', { name: 'Black' }).waitFor();
   expect(files.objects.size === 7, `stored ${files.objects.size}`);
   await until(async () => (await server()).brands[0].data.brandAssets.some((a) => a.name === 'Northstar Wordmark' && a.files.length === 4), 'version not saved online');
+  // Choose which version is the main preview.
+  await panel.locator('.variant-list').getByRole('button', { name: 'Black' }).click();
+  await panel.getByTestId('set-cover').click();
+  await until(async () => (await server()).brands[0].data.brandAssets.find((x) => x.name === 'Northstar Wordmark')?.coverVariant === 'Black', 'main preview not saved');
+  await panel.getByText('Black is the main preview').waitFor();
 });
 
 await step('U4. Collage upload fills empty tiles; images stay off the client’s downloads but show on the page', async () => {
@@ -277,12 +294,18 @@ await step('U6. Storage meter shows what’s stored', async () => {
   await page.getByTestId('storage-meter').getByText(/of 10 GB free · 11 files/).waitFor();
 });
 
-await step('U7. Deleting an item removes its files from storage', async () => {
+await step('U7. Tick several items and delete them together; their files leave storage', async () => {
   await page.goto(`${BASE}/studio/brands/${B}/assets`);
-  await page.locator('[data-testid="asset-card"]', { hasText: 'Northstar Wordmark' }).click();
-  await page.getByTestId('delete-asset').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete item' }).click();
-  await until(async () => files.objects.size === 7, `files left: ${[...files.objects.keys()].map((k) => k.split('/').pop()).join(', ')}`);
+  await page.getByLabel('Select Northstar Wordmark').waitFor();
+  const before = await page.getByTestId('asset-card').count();
+  await page.getByLabel('Select Northstar Wordmark').check();
+  await page.getByLabel('Select Sky Illustrations').check();
+  await page.getByText('2 selected').waitFor();
+  await page.getByTestId('bulk-delete').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete 2' }).click();
+  await until(async () => (await page.getByTestId('asset-card').count()) === before - 2, 'cards not removed');
+  await until(async () => files.objects.size === 5, `files left: ${[...files.objects.keys()].map((k) => k.split('/').pop()).join(', ')}`);
+  await until(async () => !(await server()).brands[0].data.brandAssets.some((a) => a.name === 'Sky Illustrations' || a.name === 'Northstar Wordmark'), 'not deleted online');
 });
 
 await step('12. Sign out returns to the sign-in screen and forgets the session', async () => {

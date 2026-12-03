@@ -28,7 +28,8 @@ export function variantsOf(asset: BrandAsset): string[] {
 
 /** Best file to show for a variant (SVG first, then PNG, then others). */
 export function previewFile(asset: BrandAsset, variant?: string): AssetFile | undefined {
-  const pool = variant ? asset.files.filter((f) => f.variant === variant) : asset.files;
+  const pick = variant ?? asset.coverVariant;
+  const pool = pick ? asset.files.filter((f) => f.variant === pick) : asset.files;
   const list = pool.length ? pool : asset.files;
   for (const type of PREVIEW_ORDER) {
     const hit = list.find((f) => f.mimeType === type);

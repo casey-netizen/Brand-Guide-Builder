@@ -1,3 +1,21 @@
+import type { AssetCategory } from './model/types';
+
+/** Default download folder for each category. */
+export const CATEGORY_FOLDERS: Record<AssetCategory, string> = {
+  'primary-logos': 'Logos/Primary Logos',
+  'secondary-logos': 'Logos/Secondary Logos',
+  'brand-marks': 'Logos/Brand Marks',
+  icons: 'Icons',
+  typography: 'Typography',
+  illustrations: 'Illustrations',
+  'patterns-textures': 'Patterns',
+  photography: 'Imagery',
+  'social-media': 'Social Media',
+  packaging: 'Packaging',
+  print: 'Print',
+  other: 'Other',
+};
+
 /** Reading logo file names into items and color versions (pure, no browser needed). */
 /* --------------------------------------------- reading names into versions */
 

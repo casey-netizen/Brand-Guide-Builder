@@ -2352,3 +2352,99 @@ a.stat:hover {
   margin-bottom: 11px;
   accent-color: var(--accent, #16039d);
 }
+
+/* Select several library items (Assets) */
+.asset-main {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.bulk-bar[data-active] {
+  position: sticky;
+  top: 12px;
+  z-index: 5;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 600;
+}
+.bulk-bar__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.bulk-bar input,
+.asset-card__pick {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+.asset-card-wrap {
+  position: relative;
+  display: flex;
+}
+.asset-card-wrap > .asset-card {
+  flex: 1;
+  min-width: 0;
+}
+.asset-card__pick {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.12s var(--ease);
+}
+.asset-card-wrap:hover .asset-card__pick,
+.asset-card__pick:focus-visible,
+.asset-card__pick:checked,
+.asset-main:has(.asset-card__pick:checked) .asset-card__pick {
+  opacity: 1;
+}
+@media (hover: none) {
+  .asset-card__pick {
+    opacity: 1;
+  }
+}
+.asset-card-wrap--picked > .asset-card {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+/* The detail panel always shows the whole file, never cropped (tall or wide artwork included). */
+.asset-detail .asset-thumb--photo img {
+  object-fit: contain;
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.chip svg {
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
