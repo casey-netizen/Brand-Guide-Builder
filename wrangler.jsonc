@@ -14,5 +14,8 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/*", "!/assets/*", "!/demo-assets/*", "!/studio-assets/*", "!/studio-fonts/*"]
   },
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "brand-guide-files" }]
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "brand-guide-files" }],
+  // Client links (and the studio) at guides.brandingwithbite.com. The domain's DNS is on
+  // Cloudflare; it stays registered at GoDaddy. The workers.dev address keeps working too.
+  "routes": [{ "pattern": "guides.brandingwithbite.com", "custom_domain": true }]
 }

@@ -5,7 +5,7 @@ import { publicUrl } from '@/lib/platform';
  * (NEXT_PUBLIC_GUIDE_HOST), so switching domains needs no code change at all.
  */
 // Written out in full so Next.js can fill it in at build time.
-export const GUIDE_HOST = process.env.NEXT_PUBLIC_GUIDE_HOST || 'brands.brandstoreystudio.com';
+export const GUIDE_HOST = process.env.NEXT_PUBLIC_GUIDE_HOST || 'guides.brandingwithbite.com';
 
 /** First parts of an address that belong to the app, so a brand can't use them as its link name. */
 export const RESERVED_LINK_NAMES = new Set(['studio', 'b', 'api', 'f', 'assets', 'demo-assets', 'studio-assets', 'studio-fonts', 'favicon-ico', 'robots-txt']);

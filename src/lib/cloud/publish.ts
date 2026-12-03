@@ -13,6 +13,7 @@ import type { GuideKind, ID } from '../model/types';
 import { call, errorOf } from './files';
 import { cloudEnabled } from './config';
 import { drawBrandPreview } from '../brand-card';
+import { GUIDE_HOST } from '../site';
 
 export const PUBLISHING_AVAILABLE = cloudEnabled();
 export const PUBLISHING_OFF_REASON = 'Publishing needs the online version of the app (signed in).';
@@ -36,8 +37,10 @@ export interface PublishStatus {
 export function guidePath(slug: string, kind: GuideKind): string {
   return kind === 'bite' ? `/${slug}/bite` : `/${slug}`;
 }
+/** The link to send clients: always on the guides address (GUIDE_HOST), except when testing on this computer. */
 export function guideUrl(slug: string, kind: GuideKind): string {
-  return `${typeof location === 'undefined' ? '' : location.origin}${guidePath(slug, kind)}`;
+  const local = typeof location === 'undefined' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  return `${local ? (typeof location === 'undefined' ? '' : location.origin) : `https://${GUIDE_HOST}`}${guidePath(slug, kind)}`;
 }
 
 const api = (slug: string, kind: GuideKind, rest = '') => `/api/publish/${encodeURIComponent(slug)}/${kind}${rest}`;

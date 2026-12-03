@@ -1,3 +1,4 @@
+import { cloudEnabled } from '../cloud/config';
 import { DEFAULT_TESTIMONIALS } from '../model/studio-defaults';
 /**
  * Brings data saved by earlier prototype versions up to the current model.
@@ -294,6 +295,11 @@ export function migrateDatabase(input: Database): Database {
         blocks.forEach((b, i) => (b.position = i));
       }
     }
+  });
+  once(db, 'uptempo-real-content', () => {
+    // Uptempo Entertainment's details are the real, approved ones now (Dec 3), not demo placeholders.
+    if (!cloudEnabled()) return;
+    for (const b of db.brands) if (b.slug === 'uptempo-entertainment') b.isDemo = false;
   });
   once(db, 'icons-beside-imagery', () => {
     // Brand Guide PDF: Imagery shares the Icons page, side by side (when it follows Icons).
