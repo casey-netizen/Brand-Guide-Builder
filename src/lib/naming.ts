@@ -11,7 +11,12 @@ const COLOR_WORDS = new Set(
     'sand stone taupe khaki rust terracotta neon pastel metallic transparent clear'
   ).split(' '),
 );
-const MODIFIERS = new Set(['dark', 'light', 'bright', 'deep', 'pale', 'soft', 'muted', 'neon', 'off', 'warm', 'cool', 'hot']);
+// Words that belong with a color ("Single Color Black", "Reversed White", "Dark Teal").
+const MODIFIERS = new Set([
+  'dark', 'light', 'bright', 'deep', 'pale', 'soft', 'muted', 'neon', 'off', 'warm', 'cool', 'hot',
+  'single', 'one', '1', 'two', '2', 'three', '3', 'full', 'color', 'colour', 'colors', 'colours', 'tone', 'spot',
+  'reversed', 'reverse', 'knockout', 'inverse', 'inverted', 'solid', 'outline', 'mono', 'monochrome',
+]);
 const PHRASES: [RegExp, string][] = [
   [/\bfull[ -]?colou?r\b/i, 'Full Color'],
   [/\b(one|1|single)[ -]?colou?r\b/i, 'One Color'],
@@ -21,7 +26,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bgr[ae]yscale\b/i, 'Grayscale'],
 ];
 
-const titleCase = (w: string) => (w === 'and' || w === '&' ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+const titleCase = (w: string) => (w === 'and' || w === '&' ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
 
 /** Words shared at the start of every name in a batch (usually the brand name); never read as colors. */
 export function sharedStart(names: string[]): number {
@@ -39,9 +44,6 @@ export function sharedStart(names: string[]): number {
  */
 export function splitName(fileName: string, protectedWords = 0): { item: string; variant: string } {
   const base = fileName.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
-  for (const [re, label] of PHRASES) {
-    if (re.test(base)) return { item: tidy(base.replace(re, ' ')), variant: label };
-  }
   const words = base.split(' ');
   const isColor = (w: string) => COLOR_WORDS.has(w.toLowerCase().replace(/[^a-z]/g, ''));
   const isMod = (w: string) => MODIFIERS.has(w.toLowerCase());
@@ -66,7 +68,13 @@ export function splitName(fileName: string, protectedWords = 0): { item: string;
     }
     i = j;
   }
-  if (!best) return { item: base, variant: 'Full Color' };
+  if (!best) {
+    // No color named: a version phrase on its own ("Logo Full Color", "Mark Reversed").
+    for (const [re, label] of PHRASES) {
+      if (re.test(base)) return { item: tidy(base.replace(re, ' ')), variant: label };
+    }
+    return { item: base, variant: 'Full Color' };
+  }
   const variant = words.slice(best[0], best[1]).map(titleCase).join(' ');
   const item = tidy([...words.slice(0, best[0]), ...words.slice(best[1])].join(' '));
   return { item: item || base, variant };

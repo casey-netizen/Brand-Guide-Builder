@@ -1,0 +1,42 @@
+// Checks how file names become items and color versions (real Drive naming).
+//   node test/naming.mjs
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(existsSync('/opt/npm-tools/node_modules') ? '/opt/npm-tools/node_modules/' : import.meta.url);
+const esbuild = require('esbuild');
+const out = join(here, '.build', 'naming.mjs');
+await esbuild.build({ entryPoints: [join(here, '../src/lib/naming.ts')], outfile: out, format: 'esm', bundle: true, logLevel: 'warning' });
+const { splitName, sharedStart } = await import(out);
+
+const batch = [
+  ['Uptempo Entertainment Vertical Single Color Black Logo.png', 'Uptempo Entertainment Vertical Logo', 'Single Color Black'],
+  ['Uptempo Entertainment Vertical Single Color Light teal Logo.svg', 'Uptempo Entertainment Vertical Logo', 'Single Color Light Teal'],
+  ['Uptempo Entertainment Vertical Dark Orange Teal Logo.png', 'Uptempo Entertainment Vertical Logo', 'Dark Orange Teal'],
+  ['Uptempo Entertainment Vertical White Orange Teal Logo.svg', 'Uptempo Entertainment Vertical Logo', 'White Orange Teal'],
+  ['Uptempo Entertainment Wordmark Dark Teal Logo.svg', 'Uptempo Entertainment Wordmark Logo', 'Dark Teal'],
+  ['Uptempo Entertainment Wordmark Dark Logo.svg', 'Uptempo Entertainment Wordmark Logo', 'Dark'],
+];
+const others = [
+  ['Downriver Chip Co. Red and White Sugar Skull Logo.png', 'Downriver Chip Co. Sugar Skull Logo', 'Red and White'],
+  ['Downriver Chip Co. Bright Yellow and White Sugar Skull Logo.svg', 'Downriver Chip Co. Sugar Skull Logo', 'Bright Yellow and White'],
+  ['Skin Lab Horizontal with services Stacked Black Logo.svg', 'Skin Lab Horizontal with services Stacked Logo', 'Black'],
+  ['Logo Full Color.png', 'Logo', 'Full Color'],
+  ['Mark Reversed.png', 'Mark', 'Reversed'],
+  ['Phase One Logo.png', 'Phase One Logo', 'Full Color'],
+];
+const protect = sharedStart(batch.map(([n]) => n.replace(/\.[a-z0-9]+$/i, '')));
+let failed = 0;
+for (const [list, p] of [[batch, protect], [others, 0]]) {
+  for (const [name, item, variant] of list) {
+    const got = splitName(name, p);
+    const ok = got.item === item && got.variant === variant;
+    if (!ok) failed++;
+    console.log(`  ${ok ? '✓' : '✗'} ${name} → ${got.item} · ${got.variant}`);
+  }
+}
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);
