@@ -47,9 +47,18 @@ export function displayHost(url: string): string {
  */
 export const STUDIO_LOGO = {
   name: 'Brand Storey Studio',
+  /** Used for "Prepared by …" and logo links until a website is saved in Settings. */
+  website: 'https://brandstoreystudio.com/',
+  /** Where a client asks for a guide's password ("Forgot the password?"). */
+  email: 'info@brandstoreystudio.com',
   onDark: { horizontal: '/studio-assets/logos/horizontal-white-coral.webp', vertical: '/studio-assets/logos/vertical-white-coral.webp' },
   onLight: { horizontal: '/studio-assets/logos/horizontal-midnight-coral.webp', vertical: '/studio-assets/logos/vertical-midnight-coral.webp' },
 } as const;
+
+/** The studio's website: the one saved in Settings, or Brand Storey Studio's own while the name matches. */
+export function studioWebsite(studioName: string, saved: string | undefined | null): string | null {
+  return websiteUrl(saved) ?? (studioName.trim().toLowerCase() === STUDIO_LOGO.name.toLowerCase() ? STUDIO_LOGO.website : null);
+}
 
 export function studioLogo(studioName: string, on: 'onDark' | 'onLight', shape: 'horizontal' | 'vertical'): string | null {
   return studioName.trim().toLowerCase() === STUDIO_LOGO.name.toLowerCase() ? publicUrl(STUDIO_LOGO[on][shape]) : null;

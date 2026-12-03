@@ -40,6 +40,23 @@ function CloudGate({ children }: { children: ReactNode }) {
   );
 }
 
+/** A published guide's own screens (password, unavailable): "Brand Guide By" above the studio's logo. */
+export function GuideFrame({ byline, title, children }: { byline: string; title: string; children: ReactNode }) {
+  return (
+    <div className="auth">
+      <div className="auth__card auth__card--guide">
+        <p className="auth__eyebrow">{byline}</p>
+        <a className="auth__studio" href={STUDIO_LOGO.website} target="_blank" rel="noopener">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="auth__logo auth__logo--horizontal" src={publicUrl(STUDIO_LOGO.onLight.horizontal)} alt={STUDIO_LOGO.name} />
+        </a>
+        <h1 className="auth__title">{title}</h1>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function AuthFrame({ title, eyebrow = 'Guide Builder', children }: { title: string; eyebrow?: string; children: ReactNode }) {
   return (
     <div className="auth">

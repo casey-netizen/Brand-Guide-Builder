@@ -130,9 +130,41 @@
 }
 .g-nav__foot {
   margin-top: auto;
+  display: grid;
+  gap: 14px;
   font-size: 12px;
   color: var(--g-muted);
   line-height: 1.5;
+}
+.g-nav__foot p {
+  margin: 0;
+}
+/* "Download PDF" at the bottom of the menu (published guides). */
+.g-nav__download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--g-line);
+  border-radius: 999px;
+  color: var(--g-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.g-nav__download:hover {
+  border-color: currentColor;
+}
+.g-mobile-menu .g-nav__download {
+  margin-top: 12px;
+}
+/* The Bite Guide's Contents page is for the PDF; on screen the menu lists the pages. */
+@media screen {
+  .guide[data-kind='bite'][data-mode='client'] .g-section[data-type='contents'] {
+    display: none;
+  }
 }
 
 /* Top navigation (theme option, and the mobile fallback for sidebar) */

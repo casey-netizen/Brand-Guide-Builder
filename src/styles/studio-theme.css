@@ -164,3 +164,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A published guide's password screen: "Brand Guide By" above the studio's horizontal logo. */
+.auth__card--guide .auth__eyebrow {
+  margin-bottom: 14px;
+}
+.auth__studio {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 28px;
+}
+.auth__logo--horizontal {
+  width: 220px;
+  margin: 0;
+}
+.auth__card--guide .auth__form + .auth__small {
+  margin: 20px 0 0;
+}
+.auth__small a {
+  color: var(--ink);
+  font-weight: 600;
+}

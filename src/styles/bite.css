@@ -1681,3 +1681,16 @@
     z-index: -1;
   }
 }
+
+/* Studio name, logo and contact details link out, without looking like body links. */
+.b-closing__contact a,
+.b-studio-link {
+  color: inherit;
+  text-decoration: none;
+}
+.b-closing__contact a:hover {
+  text-decoration: underline;
+}
+.b-studio-link {
+  display: inline-block;
+}

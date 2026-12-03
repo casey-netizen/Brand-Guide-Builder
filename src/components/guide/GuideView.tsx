@@ -358,8 +358,14 @@ function WhysPage({ bundle }: { bundle: BrandBundle }) {
   );
 }
 
-export function GuideDocument({ bundle }: { bundle: BrandBundle }) {
+/**
+ * The guide as clients see it. `pdfHref` adds a "Download PDF" button to the menu
+ * (the published guide's own address with ?print=1).
+ */
+export function GuideDocument({ bundle, pdfHref }: { bundle: BrandBundle; pdfHref?: string }) {
   const { brand, guide, sections, assets } = bundle;
+  // The Bite Guide's Contents page is for the PDF; on screen the menu does its job (see guide.css).
+  const menuSections = sections.filter((s) => !(guide.kind === 'bite' && s.type === 'contents'));
   const ids = sections.map(sectionAnchor);
   const [active, pinActive] = useActiveSection(ids);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -389,7 +395,7 @@ export function GuideDocument({ bundle }: { bundle: BrandBundle }) {
   });
   const links = (
     <ul className="g-nav__list">
-      {sections.map((s) => {
+      {menuSections.map((s) => {
         const id = sectionAnchor(s);
         return (
           <li key={s.id} data-chapter={s.type === 'chapter' || undefined} data-sub={inChapter.has(s.id) || undefined}>
@@ -401,6 +407,11 @@ export function GuideDocument({ bundle }: { bundle: BrandBundle }) {
       })}
     </ul>
   );
+  const download = pdfHref ? (
+    <a className="g-nav__download" href={pdfHref} target="_blank" rel="noopener" data-testid="guide-download-pdf">
+      <Icon name="download" /> Download PDF
+    </a>
+  ) : null;
   const brandLockup = (
     <a className="g-nav__brand" href={`#${ids[0] ?? ''}`} onClick={ids[0] ? go(ids[0]) : undefined}>
       {logo ? (
@@ -421,15 +432,18 @@ export function GuideDocument({ bundle }: { bundle: BrandBundle }) {
           <nav className="g-nav" aria-label="Guide sections">
             {brandLockup}
             {links}
-            <p className="g-nav__foot">
-              Prepared by <StudioCredit bundle={bundle} />
-            </p>
+            <div className="g-nav__foot">
+              {download}
+              <p>
+                Prepared by <StudioCredit bundle={bundle} />
+              </p>
+            </div>
           </nav>
         ) : null}
         <header className="g-topbar">
           {brandLockup}
           <nav className="g-topbar__links" aria-label="Guide sections">
-            {sections.map((s) => {
+            {menuSections.map((s) => {
               const id = sectionAnchor(s);
               return (
                 <a key={s.id} className="g-nav__link" href={`#${id}`} aria-current={active === id} onClick={go(id)}>
@@ -449,6 +463,7 @@ export function GuideDocument({ bundle }: { bundle: BrandBundle }) {
           </button>
           <div id="guide-mobile-menu" className="g-mobile-menu" data-open={menuOpen}>
             <nav aria-label="Guide sections (menu)">{links}</nav>
+            {download}
           </div>
         </header>
         <main style={{ minWidth: 0 }}>

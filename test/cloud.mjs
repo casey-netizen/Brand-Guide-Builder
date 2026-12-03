@@ -320,6 +320,10 @@ await step('P1. Publish a guide: the client opens it at the brand’s own link w
   await client.goto(`${BASE}/uptempo-entertainment`);
   await client.locator('.guide').waitFor();
   expect((await client.getByRole('heading', { name: 'Sign in' }).count()) === 0, 'asked to sign in');
+  // Clients can download it as a PDF from the menu.
+  const pdf = client.getByTestId('guide-download-pdf').first();
+  expect((await pdf.getAttribute('href')) === '/uptempo-entertainment?print=1', `pdf link: ${await pdf.getAttribute('href')}`);
+  await client.screenshot({ path: '/tmp/published.png' });
   await client.goto(`${BASE}/uptempo-entertainment/bite`);
   await client.getByTestId('guide-unavailable').waitFor();
   await visitor.close();
@@ -361,6 +365,9 @@ await step('P3. A password, when set, is asked once per device; wrong ones are r
   const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const client = await visitor.newPage();
   await client.goto(`${BASE}/uptempo-entertainment`);
+  await client.getByText('Brand Guide By').waitFor();
+  expect((await client.getByTestId('forgot-password').getAttribute('href')).startsWith('mailto:'), 'forgot link');
+  await client.screenshot({ path: '/tmp/password.png' });
   await client.getByTestId('guide-password').fill('wrong');
   await client.getByTestId('guide-unlock').click();
   await client.getByText('That password isn’t right.').waitFor();

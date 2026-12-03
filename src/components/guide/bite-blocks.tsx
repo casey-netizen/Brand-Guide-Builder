@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 import { fileUrl, previewFile } from '@/lib/assets';
 import { biteTemplates } from '@/lib/model/studio-defaults';
-import { studioLogo } from '@/lib/site';
+import { studioLogo, websiteUrl } from '@/lib/site';
 import { publicUrl } from '@/lib/platform';
 import type { BlockOf, ContentBlock } from '@/lib/model/types';
 import { sectionLabel } from './section-label';
@@ -111,7 +111,7 @@ export function BiteCoverBlock({ block, bundle }: BlockProps<'biteCover'>) {
           <strong>{preparedFor.trim() || bundle.brand.name}</strong>
         </p>
         {date.trim() ? <p className="b-cover__date">{date}</p> : null}
-        <StudioMark name={bundle.studioName} shape="horizontal" className="b-cover__studio" />
+        <StudioMark name={bundle.studioName} website={bundle.studioWebsite} shape="horizontal" className="b-cover__studio" />
       </div>
       {/* The strawberry and stars are part of the cover background. */}
     </div>
@@ -119,13 +119,35 @@ export function BiteCoverBlock({ block, bundle }: BlockProps<'biteCover'>) {
 }
 
 /** The studio's logo on a dark page, or its name in the brush font if there's no matching logo. */
-function StudioMark({ name, shape, className }: { name: string; shape: 'horizontal' | 'vertical'; className: string }) {
+function StudioMark({ name, website, shape, className }: { name: string; website: string | null; shape: 'horizontal' | 'vertical'; className: string }) {
   const src = studioLogo(name, 'onDark', shape);
-  if (!src) return <p className={className}>{name}</p>;
+  // eslint-disable-next-line @next/next/no-img-element
+  const mark = src ? <img src={src} alt={name} /> : name;
   return (
-    <p className={cx(className, 'b-logo', `b-logo--${shape}`)}>
-      <img src={src} alt={name} />
+    <p className={src ? cx(className, 'b-logo', `b-logo--${shape}`) : className}>
+      {website ? (
+        <a className="b-studio-link" href={website} target="_blank" rel="noopener">
+          {mark}
+        </a>
+      ) : (
+        mark
+      )}
     </p>
+  );
+}
+
+/** Contact lines on the closing page: a web address, email or phone number becomes a link. */
+function ContactLine({ line }: { line: string }) {
+  const t = line.trim();
+  if (/^\S+@\S+\.\S+$/.test(t)) return <a href={`mailto:${t}`}>{t}</a>;
+  if (/^[+()\d][\d\s().+-]{6,}$/.test(t)) return <a href={`tel:${t.replace(/[^\d+]/g, '')}`}>{t}</a>;
+  const web = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(t) ? websiteUrl(t) : null;
+  return web ? (
+    <a href={web} target="_blank" rel="noopener">
+      {t}
+    </a>
+  ) : (
+    <>{t}</>
   );
 }
 
@@ -223,14 +245,16 @@ export function StudioPageBlock({ block, bundle, mode }: BlockProps<'studioPage'
           ) : null}
         </div>
         <div className="b-closing__studio">
-          <StudioMark name={bundle.studioName} shape="vertical" className="b-brush b-closing__name" />
+          <StudioMark name={bundle.studioName} website={bundle.studioWebsite} shape="vertical" className="b-brush b-closing__name" />
           {c.contact.trim() ? (
             <p className="b-closing__contact">
               {c.contact
                 .split('\n')
                 .filter((l) => l.trim())
                 .map((l, i) => (
-                  <span key={i}>{l}</span>
+                  <span key={i}>
+                    <ContactLine line={l} />
+                  </span>
                 ))}
             </p>
           ) : null}

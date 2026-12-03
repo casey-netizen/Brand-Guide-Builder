@@ -1,4 +1,4 @@
-import { DEFAULT_STUDIO_NAME, websiteUrl } from '../site';
+import { DEFAULT_STUDIO_NAME, studioWebsite } from '../site';
 import { byPosition } from '../utils';
 import { biteTemplates } from '../model/studio-defaults';
 import type {
@@ -72,7 +72,7 @@ export function getBrandBundle(db: Database, brandId: ID, kind: GuideKind = 'bra
   return {
     brand,
     studioName: studio?.name || DEFAULT_STUDIO_NAME,
-    studioWebsite: websiteUrl(studio?.website),
+    studioWebsite: studioWebsite(studio?.name || DEFAULT_STUDIO_NAME, studio?.website),
     studio,
     guide,
     sections,
