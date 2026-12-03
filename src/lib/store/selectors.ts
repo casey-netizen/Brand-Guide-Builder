@@ -31,8 +31,19 @@ export interface BrandBundle {
   colors: BrandColor[];
   typefaces: BrandTypeface[];
   assets: BrandAsset[];
+  /**
+   * Client view only: hidden library images that a collage shows (moodboards,
+   * competitor screenshots). Shown on the page, never offered as downloads.
+   */
+  pageImages?: BrandAsset[];
   sections: GuideSection[];
   blocksBySection: Map<ID, ContentBlock[]>;
+}
+
+/** An image a page shows: from the library, or a collage's page-only image. */
+export function findPageImage(bundle: BrandBundle, id: ID | null | undefined): BrandAsset | undefined {
+  if (!id) return undefined;
+  return bundle.assets.find((a) => a.id === id) ?? bundle.pageImages?.find((a) => a.id === id);
 }
 
 /** A brand's Brand Guide or Bite Guide. */
@@ -154,5 +165,20 @@ export function toClientBundle(bundle: BrandBundle): BrandBundle {
     });
     blocksBySection.set(s.id, blocks);
   }
-  return { ...bundle, assets, sections, blocksBySection };
+  const collageIds = new Set(
+    Array.from(blocksBySection.values())
+      .flat()
+      .flatMap((b) => (b.kind === 'collage' ? b.data.tiles.map((t) => t.assetId) : b.kind === 'cards' ? b.data.items.map((i) => i.assetId) : []))
+      .filter((id): id is ID => !!id),
+  );
+  const pageImages = bundle.assets.filter((a) => !a.published && collageIds.has(a.id));
+  // Studio-only details never reach the client: licence notes, font files the
+  // licence doesn't allow sharing, and licence documents that aren't shared.
+  const typefaces = bundle.typefaces.map((t) => ({
+    ...t,
+    licenseNotes: '',
+    fontFiles: t.filesDownloadable ? t.fontFiles : [],
+    licenseFile: t.filesDownloadable && t.shareLicense ? t.licenseFile : null,
+  }));
+  return { ...bundle, assets, pageImages, typefaces, sections, blocksBySection };
 }

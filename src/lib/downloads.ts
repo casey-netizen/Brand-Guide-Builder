@@ -14,8 +14,16 @@ export function useZipDownload() {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
-  const run = async (key: string, assets: BrandAsset[], zipName: string, rootFolder: string) => {
-    const files = assets.flatMap((a) => a.files);
+  const run = (key: string, assets: BrandAsset[], zipName: string, rootFolder: string) =>
+    runFiles(
+      key,
+      assets.flatMap((a) => a.files).map((f) => ({ url: fileUrl(f), path: f.path, fileName: f.fileName })),
+      zipName,
+      rootFolder,
+    );
+
+  /** Any list of files (url + path inside the ZIP). */
+  const runFiles = async (key: string, files: { url: string; path: string; fileName: string }[], zipName: string, rootFolder: string) => {
     if (!files.length || busy) return;
     setBusy(key);
     try {
@@ -25,7 +33,7 @@ export function useZipDownload() {
         const batch = files.slice(i, i + 6);
         const loaded = await Promise.all(
           batch.map(async (f) => {
-            const res = await fetch(fileUrl(f));
+            const res = await fetch(f.url);
             if (!res.ok) throw new Error(`Missing ${f.fileName}`);
             return { path: `${rootFolder}/${f.path}`, data: new Uint8Array(await res.arrayBuffer()) };
           }),
@@ -40,7 +48,7 @@ export function useZipDownload() {
     }
   };
 
-  return { busy, run };
+  return { busy, run, runFiles };
 }
 
 export function safeFileName(s: string): string {

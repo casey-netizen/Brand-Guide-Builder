@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BiteTemplatesPanel, NotesPanel } from './StudioTemplates';
 import { Icon } from '@/components/ui/Icon';
 import { ConfirmDialog, Field, Loading, useToast } from '@/components/ui/primitives';
@@ -7,6 +7,8 @@ import { DEFAULT_STUDIO_NAME, GUIDE_HOST, displayHost, websiteUrl } from '@/lib/
 import { backupFileContents, resetToSampleData, restoreFromBackup, updateStudio } from '@/lib/store/actions';
 import { IS_CLOUD, useDatabase } from '@/lib/store/store';
 import { useAuth } from '@/lib/cloud/auth';
+import { storageUsage } from '@/lib/cloud/files';
+import { formatBytes } from '@/lib/utils';
 
 export function Settings() {
   const db = useDatabase();
@@ -105,9 +107,10 @@ export function Settings() {
           <div className="panel__body" style={{ display: 'grid', gap: 20 }}>
             <p className="muted" style={{ fontSize: 13.5 }}>
               {IS_CLOUD
-                ? 'Everything is saved automatically to your online database and opens on any device you sign in on. The free plan doesn’t keep automatic backups, so download one now and then.'
+                ? 'Everything is saved automatically to your online database and opens on any device you sign in on. The free plan doesn’t keep automatic backups, so download one now and then. Backups hold your text, colors and settings; uploaded files stay in file storage.'
                 : 'Everything is saved automatically in this browser on this computer. It isn’t shared with other browsers or devices, and clearing site data erases it. Download a backup to keep a copy.'}
             </p>
+            {IS_CLOUD ? <StorageMeter /> : null}
             <div className="row row--wrap">
               <button className="btn btn--primary" type="button" onClick={download}>
                 <Icon name="download" /> Download backup
@@ -178,6 +181,37 @@ export function Settings() {
           }}
         />
       ) : null}
+    </div>
+  );
+}
+
+const FREE_BYTES = 10 * 1024 ** 3;
+
+/** How much of the free 10 GB of file storage is used. */
+function StorageMeter() {
+  const [use, setUse] = useState<{ bytes: number; files: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    storageUsage()
+      .then((u) => live && setUse(u))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (failed) return <p className="subtle">Couldn’t read file storage use right now.</p>;
+  const pct = use ? Math.min(100, (use.bytes / FREE_BYTES) * 100) : 0;
+  return (
+    <div className="storage-meter" data-testid="storage-meter">
+      <div className="storage-meter__label">
+        <strong>File storage</strong>
+        <span className="subtle">{use ? `${formatBytes(use.bytes)} of 10 GB free · ${use.files} ${use.files === 1 ? 'file' : 'files'}` : 'Checking…'}</span>
+      </div>
+      <div className="storage-meter__bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label="File storage used">
+        <span style={{ width: `${Math.max(pct, use && use.bytes ? 1 : 0)}%` }} data-warn={pct >= 80 ? 'true' : undefined} />
+      </div>
+      {pct >= 80 ? <p className="field__hint">Past 10 GB, Cloudflare charges about $0.015 per GB each month.</p> : null}
     </div>
   );
 }

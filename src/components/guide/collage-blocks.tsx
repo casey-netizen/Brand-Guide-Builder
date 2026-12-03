@@ -5,7 +5,7 @@ type DragStart = { clientX: number; clientY: number; preventDefault(): void; sto
 import { fileUrl, isPreviewable, previewFile } from '@/lib/assets';
 import { clampPct, layoutCollage } from '@/lib/collage';
 import type { BlockOf, BrandColor, CollageBlockData, CollageNote, ContentBlock, GuideSection } from '@/lib/model/types';
-import type { BrandBundle } from '@/lib/store/selectors';
+import { findPageImage, type BrandBundle } from '@/lib/store/selectors';
 import { richTextToPlain } from '@/lib/richtext';
 import { cx, inkFor } from '@/lib/utils';
 import type { RenderMode } from './blocks';
@@ -45,7 +45,7 @@ export function CollageView({
       <div className="g-collage__area" ref={areaRef}>
         <div className="g-collage__grid" style={{ '--cols': layout.cols, '--rows': layout.rows } as CSSProperties}>
           {layout.placed.map(({ tile, col, row, colSpan, rowSpan }) => {
-            const asset = tile.assetId ? bundle.assets.find((a) => a.id === tile.assetId) : undefined;
+            const asset = findPageImage(bundle, tile.assetId);
             const file = asset && isPreviewable(asset) ? previewFile(asset) : undefined;
             return (
               <div

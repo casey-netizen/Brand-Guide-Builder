@@ -558,6 +558,75 @@ export function updateAssetVariant(
   });
 }
 
+/** New library items from uploads. Returns their ids in the same order. */
+export function addAssets(
+  brandId: ID,
+  items: { name: string; category: BrandAsset['category']; folder: string; published: boolean; files: AssetFile[] }[],
+): ID[] {
+  const ids = items.map(() => createId('ast'));
+  mutate((db) => {
+    let position = db.brandAssets.filter((a) => a.brandId === brandId).length;
+    const now = nowISO();
+    items.forEach((it, i) => {
+      db.brandAssets.push({
+        id: ids[i],
+        brandId,
+        name: it.name,
+        description: '',
+        category: it.category,
+        folder: it.folder,
+        usage: '',
+        published: it.published,
+        files: it.files,
+        position: position++,
+        createdAt: now,
+        updatedAt: now,
+      });
+    });
+    touchBrand(db, brandId);
+  });
+  return ids;
+}
+
+/** Add uploaded files (new color versions or formats) to an existing item. */
+export function addAssetFiles(assetId: ID, files: AssetFile[]) {
+  mutate((db) => {
+    const a = db.brandAssets.find((x) => x.id === assetId);
+    if (!a) return;
+    a.files.push(...files);
+    a.updatedAt = nowISO();
+    touchBrand(db, a.brandId);
+  });
+}
+
+export function removeAssetFile(assetId: ID, fileId: ID) {
+  mutate((db) => {
+    const a = db.brandAssets.find((x) => x.id === assetId);
+    if (!a) return;
+    a.files = a.files.filter((f) => f.id !== fileId);
+    a.updatedAt = nowISO();
+    touchBrand(db, a.brandId);
+  });
+}
+
+/** Remove an item from the library, and from any guide block or collage that shows it. */
+export function deleteAsset(assetId: ID) {
+  mutate((db) => {
+    const a = db.brandAssets.find((x) => x.id === assetId);
+    if (!a) return;
+    db.brandAssets = db.brandAssets.filter((x) => x.id !== assetId);
+    reindex(db.brandAssets.filter((x) => x.brandId === a.brandId).sort(byPosition));
+    for (const b of db.contentBlocks) {
+      if (b.kind === 'image' && b.data.assetId === assetId) b.data.assetId = null;
+      if (b.kind === 'collage') for (const t of b.data.tiles) if (t.assetId === assetId) t.assetId = null;
+      if ((b.kind === 'logos' || b.kind === 'gallery' || b.kind === 'icons') && Array.isArray(b.data.assetIds)) {
+        b.data.assetIds = b.data.assetIds.filter((id) => id !== assetId);
+      }
+    }
+    touchBrand(db, a.brandId);
+  });
+}
+
 /* -------------------------------- guide ------------------------------ */
 
 export function updateTheme(guideId: ID, patch: Partial<GuideTheme>) {

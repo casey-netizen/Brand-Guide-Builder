@@ -2,7 +2,10 @@
 import { useMemo, useState } from 'react';
 import { AssetThumb } from '@/components/ui/AssetThumb';
 import { Icon } from '@/components/ui/Icon';
-import { Field, Segmented, Switch } from '@/components/ui/primitives';
+import { ConfirmDialog, Field, Segmented, Switch } from '@/components/ui/primitives';
+import { UploadButton } from '@/components/ui/UploadButton';
+import { UPLOADS_AVAILABLE, deleteStored } from '@/lib/cloud/files';
+import { uploadAsItems, uploadVersions } from '@/lib/uploads';
 import {
   assetsInTree,
   buildFolderTree,
@@ -16,7 +19,7 @@ import {
   type FolderNode,
 } from '@/lib/assets';
 import { ASSET_CATEGORIES, ASSET_CATEGORY_LABELS, type AssetCategory, type BrandAsset, type PreviewBackground } from '@/lib/model/types';
-import { updateAsset, updateAssetVariant } from '@/lib/store/actions';
+import { addAssetFiles, addAssets, deleteAsset, removeAssetFile, updateAsset, updateAssetVariant } from '@/lib/store/actions';
 import { sectionsUsingAsset } from '@/lib/store/selectors';
 import { cx, formatBytes } from '@/lib/utils';
 import { useWorkspaceBundle } from './BrandWorkspace';
@@ -30,6 +33,7 @@ export function AssetLibrary() {
   const visible = folder ? assets.filter((a) => a.folder === folder || a.folder.startsWith(`${folder}/`)) : assets;
   const selected = assets.find((a) => a.id === selectedId) ?? null;
   const hiddenCount = assets.filter((a) => !a.published).length;
+  const [uploadCategory, setUploadCategory] = useState<AssetCategory>('primary-logos');
 
   return (
     <div className="page page--wide">
@@ -43,9 +47,38 @@ export function AssetLibrary() {
           </p>
         </div>
         <div className="row">
-          <button className="btn" type="button" disabled title="Uploading arrives in Phase 2">
-            <Icon name="upload" /> Upload files
-          </button>
+          <label className="upload-as">
+            <span>Upload as</span>
+            <select
+              className="select"
+              value={uploadCategory}
+              onChange={(e) => setUploadCategory(e.target.value as AssetCategory)}
+              disabled={!UPLOADS_AVAILABLE}
+              aria-label="Category for uploaded files"
+            >
+              {ASSET_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {ASSET_CATEGORY_LABELS[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <UploadButton
+            multiple
+            primary
+            testId="upload-files"
+            onFiles={async (files, progress) => {
+              const items = await uploadAsItems(files, uploadCategory, progress);
+              const ids = addAssets(bundle.brand.id, items);
+              if (ids[0]) {
+                setFolder('');
+                setSelectedId(ids[0]);
+              }
+              return `Added ${items.length} ${items.length === 1 ? 'item' : 'items'} (${files.length} ${files.length === 1 ? 'file' : 'files'}).`;
+            }}
+          >
+            Upload files
+          </UploadButton>
           <button className="btn" type="button" disabled title="Google Drive import arrives in Phase 3">
             <Icon name="folder" /> Import from Drive
           </button>
@@ -54,9 +87,10 @@ export function AssetLibrary() {
       <p className="callout" style={{ marginBottom: 24 }}>
         <Icon name="layers" />
         <span>
-          Each item is one design with all its color versions in SVG and PNG. Folders match how files are delivered (PNGs
-          in the folder, SVGs in <em>Vector Files</em>), so the client’s Download all ZIP mirrors your Drive. Uploads
-          (Phase 2) and Drive import (Phase 3) aren’t built yet; these are bundled demo files.
+          Each item is one design with all its color versions and formats. Files that share a name are grouped into one
+          item: <em>Logo.svg</em>, <em>Logo.png</em> and <em>Logo White.png</em> become one logo with a Full Color and a
+          White version. Vector files (SVG, EPS, AI, PDF) go in <em>Vector Files</em>, so the client’s Download all ZIP
+          mirrors your Drive. Import from Drive arrives in Phase 3.
         </span>
       </p>
 
@@ -143,6 +177,7 @@ function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: st
   const current = variants.includes(variant) ? variant : variants[0];
   const files = current ? filesForVariant(asset, current) : [];
   const bg = files[0]?.background ?? 'light';
+  const [confirmDelete, setConfirmDelete] = useState(false);
   return (
     <aside className="panel asset-detail" aria-label="Asset details">
       <AssetThumb asset={asset} variant={current} />
@@ -209,11 +244,23 @@ function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: st
           ))}
         </div>
         <div className="row row--wrap" style={{ marginTop: 10 }}>
-          <button className="btn btn--sm" type="button" disabled title="Uploading arrives in Phase 2" data-testid="upload-version">
-            <Icon name="upload" /> Upload a version
-          </button>
-          <span className="badge badge--soon">Phase 2</span>
+          <UploadButton
+            small
+            multiple
+            testId="upload-version"
+            onFiles={async (files, progress) => {
+              const added = await uploadVersions(files, asset.folder, progress);
+              addAssetFiles(asset.id, added);
+              setVariant(added[0].variant);
+              return `Added ${added.length} ${added.length === 1 ? 'file' : 'files'} to ${asset.name}.`;
+            }}
+          >
+            Upload a version
+          </UploadButton>
         </div>
+        <p className="field__hint" style={{ marginTop: 6 }}>
+          The version is read from the file name (e.g. “… White.png”); rename it below if needed.
+        </p>
         {current ? (
           <div className="variant-detail">
             <VariantName key={current} assetId={asset.id} variant={current} onRenamed={setVariant} />
@@ -242,6 +289,17 @@ function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: st
                   <a className="icon-btn" href={fileUrl(f)} download={f.fileName} aria-label={`Download ${f.fileName}`}>
                     <Icon name="download" />
                   </a>
+                  <button
+                    className="icon-btn icon-btn--danger"
+                    type="button"
+                    aria-label={`Remove ${f.fileName}`}
+                    onClick={() => {
+                      removeAssetFile(asset.id, f.id);
+                      void deleteStored(f.stored);
+                    }}
+                  >
+                    <Icon name="trash" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -255,7 +313,25 @@ function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: st
         <div className="used-in">
           {usedIn.length ? usedIn.map((t) => <span key={t} className="badge">{t}</span>) : <span className="subtle" style={{ fontSize: 12.5 }}>Download library only</span>}
         </div>
+
+        <hr className="divider" />
+        <button className="btn btn--sm btn--danger" type="button" onClick={() => setConfirmDelete(true)} data-testid="delete-asset">
+          <Icon name="trash" /> Delete item
+        </button>
       </div>
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={`Delete ${asset.name}?`}
+          body={`Removes it and its ${asset.files.length} ${asset.files.length === 1 ? 'file' : 'files'} from the library${usedIn.length ? ', and from the pages that show it' : ''}. It can’t be undone.`}
+          confirmLabel="Delete item"
+          onClose={() => setConfirmDelete(false)}
+          onConfirm={() => {
+            const files = asset.files;
+            deleteAsset(asset.id);
+            files.forEach((f) => void deleteStored(f.stored));
+          }}
+        />
+      ) : null}
     </aside>
   );
 }

@@ -1,11 +1,17 @@
-// Cloudflare settings for the live site: plain static files, no server code.
+// Cloudflare settings for the live site.
+// The app itself is plain static files. A small piece of code (worker/) runs
+// only for /api/… and /f/… to store and serve uploaded files in R2.
 // Pages that aren't files (e.g. /studio/brands/…) get index.html and the app's
 // router takes it from there.
 {
   "name": "brand-guide-builder",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/f/*"]
+  },
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "brand-guide-files" }]
 }

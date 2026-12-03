@@ -40,7 +40,20 @@ writeFileSync(
 if (process.argv.includes('--serve')) {
   const port = Number(process.env.PORT ?? 4317);
   const types = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.zip': 'application/zip', '.html': 'text/html' };
-  createServer((req, res) => {
+  const filesProxy = process.env.FILES_PROXY; // test/cloud.mjs: forwards file storage requests to a stand-in
+  createServer(async (req, res) => {
+    if (filesProxy && /^\/(api|f)\//.test(req.url)) {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const r = await fetch(filesProxy + req.url, {
+        method: req.method,
+        headers: Object.fromEntries(Object.entries(req.headers).filter(([k]) => !['host', 'connection'].includes(k))),
+        body: chunks.length ? Buffer.concat(chunks) : undefined,
+      });
+      res.writeHead(r.status, Object.fromEntries(r.headers));
+      res.end(Buffer.from(await r.arrayBuffer()));
+      return;
+    }
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file;
     if (url === '/__app.js') file = join(out, 'app.js');

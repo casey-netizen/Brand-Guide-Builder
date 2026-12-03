@@ -50,7 +50,15 @@ All writes go through `src/lib/store/actions.ts`, and all reads through `useData
 - `src/lib/store/store.ts` chooses the mode. Online, edits are also broadcast to other open windows (BroadcastChannel) so the Preview stays live.
 - `src/components/auth/AuthGate.tsx` wraps the whole app: sign-in screen → "opening your studio" → app.
 - Security comes from row-level security in `supabase/migrations/0001_init.sql`, not from the front end.
-- Tests: `test/cloud.mjs` runs the online flows against `test/fake-supabase.mjs`.
+- Tests: `test/cloud.mjs` runs the online flows against `test/fake-supabase.mjs` and `test/fake-files.mjs`.
+
+## File storage (Phase 2)
+
+- Files live in Cloudflare R2 (bucket `brand-guide-files`): 10 GB free, then about $0.015/GB a month; downloads are free. Google Drive stays the studio's working archive (Phase 3 imports from it).
+- `worker/handler.js` is the only server code. It runs for `/api/*` and `/f/*` (everything else is static files): `PUT/DELETE /api/files/<key>` (signed in, own studio only, checked by asking Supabase which studio the session owns), `GET /api/usage`, `GET /f/<key>`. Files are served with a sandboxing CSP so an uploaded SVG can't run script.
+- Keys: `s/<studio uuid>/<public|private>/<random 128-bit>/<file name>`. Public files are readable by exact address only (unguessable). The client view only includes addresses it should: `toClientBundle` drops font files the licence doesn't allow, unshared licence documents and hidden library items (collage images are passed separately as `pageImages`, shown but never offered as downloads). Phase 4 snapshots must keep doing this.
+- `worker/config.generated.js` is written by `npm run build` from the same build variables (public values only).
+- Client side: `src/lib/cloud/files.ts` (upload, delete, usage, photo optimization to ≤2400 px WebP), `src/lib/uploads.ts` (grouping files into library items by name; vector files into `Vector Files/`), `src/components/ui/UploadButton.tsx`. Uploads are disabled in browser-only mode.
 
 ## Rendering
 

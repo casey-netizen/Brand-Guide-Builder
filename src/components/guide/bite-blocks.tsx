@@ -11,7 +11,7 @@ import { publicUrl } from '@/lib/platform';
 import type { BlockOf, ContentBlock } from '@/lib/model/types';
 import { sectionLabel } from './section-label';
 import { richTextToPlain } from '@/lib/richtext';
-import type { BrandBundle } from '@/lib/store/selectors';
+import { findPageImage, type BrandBundle } from '@/lib/store/selectors';
 import { cx } from '@/lib/utils';
 import { RichText } from './RichText';
 
@@ -38,7 +38,7 @@ export function CardsBlock({ block, bundle, mode }: BlockProps<'cards'>) {
       {intro.trim() ? <p className="g-cards__intro">{intro}</p> : null}
       <div className="g-cards__list">
         {items.map((item) => {
-          const asset = item.assetId ? bundle.assets.find((a) => a.id === item.assetId) : undefined;
+          const asset = findPageImage(bundle, item.assetId);
           const file = asset ? previewFile(asset) : undefined;
           return (
             <article key={item.id} className="g-card">

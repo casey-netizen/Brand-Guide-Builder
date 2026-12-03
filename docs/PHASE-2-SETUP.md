@@ -39,7 +39,12 @@ Done already: GitHub repository, Supabase project, database script (`0001_init.s
 
 From then on, every push to GitHub rebuilds the site automatically.
 
+## 5. File storage (Cloudflare R2)
+1. In Cloudflare: **Storage & databases → R2 object storage**, and enable R2 (add a card; it's free up to 10 GB).
+2. Tell Claude. The bucket (`brand-guide-files`) is created from here, and the next build connects it.
+
 ## Free-plan limits to know
 - **Cloudflare**: the app is plain files, which Cloudflare serves free with no request limit. Builds: 3,000 minutes a month, and each build takes about a minute.
-- **Supabase**: 500 MB database, **1 GB file storage**, 5 GB downloads a month. Projects **pause after a week of no activity** (one click to wake). No automatic backups, so download one from Settings now and then.
+- **Cloudflare R2 (files)**: 10 GB free, then about $0.015 per GB a month. Client downloads are always free.
+- **Supabase**: 500 MB database (text and settings only; files live in R2), 5 GB downloads a month. Projects **pause after a week of no activity** (one click to wake). No automatic backups, so download one from Settings now and then.
 - **Sign-in emails**: Supabase's built-in email sender only allows a few emails an hour. That's fine for one person, since you stay signed in until you sign out. If you ever need more, connect your own email sender in Supabase.

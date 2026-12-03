@@ -12,3 +12,4 @@ test/.demo
 test/harness/.out
 dist
 test/.build-cloud
+worker/config.generated.js

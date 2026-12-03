@@ -101,4 +101,10 @@ writeFileSync(
 `,
 );
 
+// Settings for the file-storage code in worker/ (public values, same as above).
+writeFileSync(
+  join(root, 'worker/config.generated.js'),
+  `// Written by scripts/build-site.mjs from the build variables. Don't edit.\nexport default ${JSON.stringify({ SUPABASE_URL: url.replace(/\/+$/, ''), SUPABASE_KEY: key })};\n`,
+);
+
 console.log(`Built dist/ (${url && key ? `online mode: ${url}` : 'browser-only mode: no Supabase settings found'})`);

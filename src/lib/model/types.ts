@@ -230,6 +230,12 @@ export interface BrandTypeface {
   filesDownloadable: boolean;
   /** Studio-only: licence type, where it was bought, order number, seats. Never shown to clients. */
   licenseNotes: string;
+  /** Uploaded font files (OTF, TTF, WOFF…). Clients can download them only when `filesDownloadable` is on. */
+  fontFiles?: StoredFileRef[];
+  /** Uploaded licence document. Studio only unless `shareLicense` is on. */
+  licenseFile?: StoredFileRef | null;
+  /** Let clients download the licence document too. */
+  shareLicense?: boolean;
   sampleText: string;
   usage: string;
   position: number;
@@ -282,8 +288,17 @@ export type AssetSource =
 /** Where the app-managed copy of the file lives. */
 export type StoredFile =
   | { kind: 'bundled'; url: string }
-  /** Phase 2: object in Supabase Storage (or similar), served through a signed URL. */
+  /** Uploaded file in the studio's online storage (Cloudflare R2). `path` is its storage key. */
   | { kind: 'storage'; bucket: string; path: string };
+
+/** An uploaded font or licence file. */
+export interface StoredFileRef {
+  id: ID;
+  fileName: string;
+  mimeType: string;
+  bytes: number;
+  stored: StoredFile;
+}
 
 export type PreviewBackground = 'light' | 'dark' | 'checker';
 

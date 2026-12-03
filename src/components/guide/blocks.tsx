@@ -9,12 +9,15 @@ import {
   STRATEGY_LABELS,
   type BlockOf,
   type BrandColor,
+  type BrandTypeface,
   type ContentBlock,
 } from '@/lib/model/types';
 import type { BrandBundle } from '@/lib/store/selectors';
 import { richTextToPlain } from '@/lib/richtext';
 import { inkFor, rgbString, toLines } from '@/lib/utils';
 import { RichText } from './RichText';
+import { safeFileName, useZipDownload } from '@/lib/downloads';
+import { storedFileUrl } from '@/lib/cloud/files';
 import { ColorPairingsBlock, LogoRulesBlock, TypeScaleBlock } from './rule-blocks';
 import { BiteCoverBlock, CardsBlock, ContentsBlock, PackagesBlock, StudioPageBlock, TableBlock } from './bite-blocks';
 import { CollageBlock, CompareBlock } from './collage-blocks';
@@ -297,8 +300,7 @@ function TypographyBlock({ block, bundle, mode }: BlockProps<'typography'>) {
     <div className="g-fonts">
       <div className="g-fonts__head">
         <h3>Fonts</h3>
-        {/* "Download all" zips the uploaded font files once storage exists (Phase 2). No button until then. */}
-        {mode === 'canvas' ? <span className="g-fonts__soon">“Download all” appears here once font files are uploaded (Phase 2)</span> : null}
+        <FontDownloads faces={faces} brandName={bundle.brand.name} mode={mode} />
       </div>
     <div className="g-types">
       {faces.map((t) => {
@@ -314,11 +316,14 @@ function TypographyBlock({ block, bundle, mode }: BlockProps<'typography'>) {
                 {t.role.charAt(0).toUpperCase() + t.role.slice(1)} typeface ·{' '}
                 {t.source === 'google' ? 'Google Fonts' : t.source === 'adobe' ? 'Adobe Fonts' : t.source === 'system' ? 'System font' : 'Commercial licence'}
               </div>
-              {t.acquisitionUrl ? (
+              {t.acquisitionUrl || downloadableFiles(t).length ? (
                 <div className="g-type__actions">
-                  <a className="g-btn" href={t.acquisitionUrl} target="_blank" rel="noreferrer noopener">
-                    Get the font <Icon name="external" />
-                  </a>
+                  {downloadableFiles(t).length ? <FontDownloads faces={[t]} brandName={bundle.brand.name} mode={mode} single /> : null}
+                  {t.acquisitionUrl ? (
+                    <a className="g-btn" href={t.acquisitionUrl} target="_blank" rel="noreferrer noopener">
+                      Get the font <Icon name="external" />
+                    </a>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -438,4 +443,38 @@ export function guideNoteTopics(bundle: BrandBundle): NoteTopic[] {
     }
   }
   return seen;
+}
+
+/** Font files a client may have: only when the licence allows it (and the licence itself only if shared). */
+function downloadableFiles(t: BrandTypeface) {
+  if (!t.filesDownloadable) return [];
+  const folder = `Fonts/${t.family}`;
+  const files = (t.fontFiles ?? []).map((f) => ({ url: storedFileUrl(f), path: `${folder}/${f.fileName}`, fileName: f.fileName }));
+  if (t.shareLicense && t.licenseFile) {
+    files.push({ url: storedFileUrl(t.licenseFile), path: `${folder}/Licence/${t.licenseFile.fileName}`, fileName: t.licenseFile.fileName });
+  }
+  return files.filter((f) => f.url);
+}
+
+function FontDownloads({ faces, brandName, mode, single }: { faces: BrandTypeface[]; brandName: string; mode: string; single?: boolean }) {
+  const zip = useZipDownload();
+  const seen = new Set<string>();
+  const files = faces.flatMap(downloadableFiles).filter((f) => (seen.has(f.path) ? false : (seen.add(f.path), true)));
+  if (!files.length) {
+    return !single && mode === 'canvas' ? (
+      <span className="g-fonts__soon">“Download all” appears once font files are uploaded and their licence allows sharing (Brand Data → Typography)</span>
+    ) : null;
+  }
+  const name = single ? `${brandName} ${faces[0].family} Font` : `${brandName} Fonts`;
+  return (
+    <button
+      className="g-btn"
+      type="button"
+      disabled={!!zip.busy}
+      data-testid={single ? 'font-download' : 'fonts-download-all'}
+      onClick={() => zip.runFiles(single ? faces[0].id : 'fonts', files, safeFileName(`${name}.zip`), safeFileName(name))}
+    >
+      <Icon name="download" /> {zip.busy ? 'Preparing…' : single ? 'Download font files' : `Download all · ${files.length} ${files.length === 1 ? 'file' : 'files'}`}
+    </button>
+  );
 }

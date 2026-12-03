@@ -6,7 +6,10 @@ import { AssetThumb } from '@/components/ui/AssetThumb';
 import { CollageView, directionSummaries } from '@/components/guide/collage-blocks';
 import { isPreviewable } from '@/lib/assets';
 import { COLLAGE_MAX_TILES, type BlockOf, type CollageBlockData, type CollageNote, type CollageTile } from '@/lib/model/types';
-import { updateBlock } from '@/lib/store/actions';
+import { addAssets, updateBlock } from '@/lib/store/actions';
+import { getDatabase } from '@/lib/store/store';
+import { UploadButton } from '@/components/ui/UploadButton';
+import { uploadCollageImages } from '@/lib/uploads';
 import type { BrandBundle } from '@/lib/store/selectors';
 import { createId } from '@/lib/utils';
 
@@ -88,7 +91,35 @@ export function CollageEditor({ block, bundle }: { block: BlockOf<'collage'>; bu
           }}
         >
           <Icon name="plus" /> {full ? `Up to ${COLLAGE_MAX_TILES} images` : 'Add an image'}
-        </button>
+        </button>{' '}
+        <UploadButton
+          small
+          multiple
+          accept="image/*"
+          testId="collage-upload"
+          disabled={full && d.tiles.every((t) => t.assetId)}
+          onFiles={async (files, progress) => {
+            const latest = () => (getDatabase().contentBlocks.find((b) => b.id === block.id) as BlockOf<'collage'> | undefined)?.data.tiles ?? d.tiles;
+            const room = latest().filter((t) => !t.assetId).length + (COLLAGE_MAX_TILES - latest().length);
+            const take = files.slice(0, room);
+            const items = await uploadCollageImages(take, 'Collage Images', progress);
+            const ids = addAssets(bundle.brand.id, items);
+            // Fill empty tiles first, then add new ones.
+            const tiles = latest().map((t) => ({ ...t }));
+            let next = 0;
+            for (const t of tiles) if (!t.assetId && next < ids.length) t.assetId = ids[next++];
+            while (next < ids.length && tiles.length < COLLAGE_MAX_TILES) {
+              tiles.push({ id: createId('til'), assetId: ids[next], label: items[next].name, wide: false, tall: false });
+              next++;
+            }
+            setTiles(tiles);
+            const skipped = files.length - take.length;
+            return skipped ? `Added ${take.length}. A collage holds up to ${COLLAGE_MAX_TILES} images, so ${skipped} weren’t uploaded.` : undefined;
+          }}
+        >
+          Upload images
+        </UploadButton>
+        <p className="field__hint">Uploaded images are sized for screen and print and kept out of the client’s downloads.</p>
       </div>
 
       {current ? (
@@ -142,7 +173,6 @@ export function CollageEditor({ block, bundle }: { block: BlockOf<'collage'>; bu
               ) : (
                 <p className="field__hint">No images in the library yet.</p>
               )}
-              <p className="field__hint">Uploading new images straight into a collage arrives with online storage (Phase 2).</p>
             </div>
             <Field label="Label" hint="Describes the image for screen readers, and shows on the tile until it has an image.">
               {(id) => <input id={id} className="input" value={current.label} onChange={(e) => patchTile(current.id, { label: e.target.value })} />}

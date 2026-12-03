@@ -379,3 +379,8 @@ export function retryCloudLoad() {
   setCloudLoad({ status: 'waiting' });
   if (getAuthState().status === 'signedIn') void loadCloud();
 }
+
+/** Online mode: the studio's database id (files are stored under it). Null until loaded. */
+export function getStudioRowId(): string | null {
+  return synced?.studioRowId ?? null;
+}

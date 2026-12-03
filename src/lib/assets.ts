@@ -1,17 +1,17 @@
 import type { AssetFile, BrandAsset, PreviewBackground } from './model/types';
 import { publicUrl } from '@/lib/platform';
+import { storedUrl } from '@/lib/cloud/files';
 
 /**
  * URL for showing/downloading a file.
- * Phase 1: bundled files in /public. Phase 2+: a short-lived signed URL from
- * storage, requested from the server so private files are never public.
+ * Demo files are bundled in /public; uploads live in online storage (see lib/cloud/files.ts).
  */
 export function fileUrl(file: AssetFile): string {
   switch (file.stored.kind) {
     case 'bundled':
       return publicUrl(file.stored.url);
     case 'storage':
-      return ''; // Stored files arrive in Phase 2.
+      return storedUrl(file.stored.path);
   }
 }
 

@@ -2,21 +2,23 @@
 // reload, conflict protection and sign out. Runs against a fake Supabase.
 //   node test/cloud.mjs
 import { createRequire } from 'node:module';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startFakeSupabase } from './fake-supabase.mjs';
+import { startFakeFiles } from './fake-files.mjs';
 
 const require = createRequire(existsSync('/opt/npm-tools/node_modules') ? '/opt/npm-tools/node_modules/' : import.meta.url);
 const { chromium } = require('playwright');
 const here = dirname(fileURLToPath(import.meta.url));
 
 const fake = await startFakeSupabase({ port: 4409 });
+const files = await startFakeFiles({ port: 4414, supabaseUrl: fake.url, supabaseKey: fake.key });
 const PORT = 4329;
 const BASE = `http://localhost:${PORT}`;
 const harness = spawn('node', [join(here, 'harness/build.mjs'), '--serve'], {
-  env: { ...process.env, PORT: String(PORT), HARNESS_OUT: join(here, '.build-cloud'), NEXT_PUBLIC_SUPABASE_URL: fake.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: fake.key },
+  env: { ...process.env, PORT: String(PORT), HARNESS_OUT: join(here, '.build-cloud'), FILES_PROXY: 'http://localhost:4414', NEXT_PUBLIC_SUPABASE_URL: fake.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: fake.key },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise((r) => harness.stdout.on('data', (d) => String(d).includes('harness on') && r()));
@@ -145,6 +147,110 @@ await step('11. Deleting a brand removes its row online', async () => {
   await page.getByRole('button', { name: 'Delete brand' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete brand' }).click();
   await until(async () => (await server()).brands.length === 1, 'brand row not deleted');
+});
+
+const DEMO = join(here, '..', 'public/demo-assets/uptempo');
+const B = 'brd_uptempo_demo';
+
+await step('U1. Library upload: files sharing a name become one item with its color versions', async () => {
+  await page.goto(`${BASE}/studio/brands/${B}/assets`);
+  await page.getByLabel('Category for uploaded files').selectOption('brand-marks');
+  await page.getByTestId('upload-files-input').setInputFiles([
+    { name: 'Northstar Mark.svg', mimeType: 'image/svg+xml', buffer: readFileSync(join(DEMO, 'brand-mark-full-color.svg')) },
+    { name: 'Northstar Mark White.png', mimeType: 'image/png', buffer: readFileSync(join(DEMO, 'brand-mark-white.png')) },
+  ]);
+  await page.getByText('Added 1 item (2 files).').waitFor();
+  expect(files.objects.size === 2, `stored ${files.objects.size}`);
+  const panel = page.getByLabel('Asset details');
+  expect((await panel.getByLabel('Name', { exact: true }).inputValue()) === 'Northstar Mark', 'item name');
+  await panel.locator('.variant-list').getByRole('button', { name: 'White' }).waitFor();
+  await panel.getByText('Logos/Brand Marks/Vector Files/Northstar Mark.svg').waitFor({ state: 'attached' }).catch(() => {});
+  // The thumbnail loads from storage.
+  await page.waitForFunction(() => [...document.querySelectorAll('.asset-detail img')].some((i) => i.complete && i.naturalWidth > 0 && i.src.includes('/f/s/')));
+  await until(async () => (await server()).brands[0].data.brandAssets.some((a) => a.name === 'Northstar Mark' && a.files.length === 2 && a.files[0].stored.kind === 'storage'), 'item not saved online');
+});
+
+await step('U2. Stored files are served safely, and uploads need a sign-in', async () => {
+  const key = [...files.objects.keys()].find((k) => k.endsWith('.svg'));
+  const r = await fetch(`${BASE}/f/${key.split('/').map(encodeURIComponent).join('/')}`);
+  expect(r.ok && /sandbox/.test(r.headers.get('content-security-policy') ?? ''), 'served without protection');
+  const bad = await fetch(`${BASE}/api/files/${key.split('/').map(encodeURIComponent).join('/')}`, { method: 'PUT', body: 'x' });
+  expect(bad.status === 401, `unsigned upload got ${bad.status}`);
+  const guess = await fetch(`${BASE}/f/s/22222222-2222-4222-8222-222222222222/public/abcdefghijkl/nope.png`);
+  expect(guess.status === 404, 'missing file');
+});
+
+await step('U3. Upload a version adds to the selected item', async () => {
+  const panel = page.getByLabel('Asset details');
+  await page.getByTestId('upload-version-input').setInputFiles([{ name: 'Northstar Mark Black.png', mimeType: 'image/png', buffer: readFileSync(join(DEMO, 'brand-mark-dark-indigo.png')) }]);
+  await page.getByText('Added 1 file to Northstar Mark.').waitFor();
+  await panel.locator('.variant-list').getByRole('button', { name: 'Black' }).waitFor();
+  expect(files.objects.size === 3, `stored ${files.objects.size}`);
+  await until(async () => (await server()).brands[0].data.brandAssets.some((a) => a.name === 'Northstar Mark' && a.files.length === 3), 'version not saved online');
+});
+
+await step('U4. Collage upload fills empty tiles; images stay off the client’s downloads but show on the page', async () => {
+  await page.goto(`${BASE}/studio/brands/${B}/bite`);
+  await page.locator('[data-testid="section-item"]', { hasText: 'Creative Direction' }).first().click();
+  await page.locator('[data-testid="block-card"]', { hasText: 'Collage' }).locator('.block-card__toggle').click();
+  const before = await page.locator('.collage-tiles__btn').count();
+  await page.getByTestId('collage-upload-input').setInputFiles([
+    { name: 'Moodboard One.png', mimeType: 'image/png', buffer: readFileSync(join(DEMO, 'brand-mark-full-color.png')) },
+    { name: 'Moodboard Two.png', mimeType: 'image/png', buffer: readFileSync(join(DEMO, 'brand-mark-white.png')) },
+  ]);
+  await until(async () => (await page.locator('.collage-tiles__btn').count()) >= Math.min(before + 2, 10) || before === 10, 'tiles not added', 10000);
+  await until(async () => {
+    const b = (await server()).brands[0].data;
+    const hidden = b.brandAssets.filter((a) => a.folder === 'Collage Images');
+    return hidden.length === 2 && hidden.every((a) => !a.published) && b.contentBlocks.some((x) => x.kind === 'collage' && x.data.tiles.some((t) => t.assetId === hidden[0].id));
+  }, 'collage images not saved');
+  const kinds = [...files.objects.values()].slice(-2).map((o) => o.httpMetadata.contentType);
+  expect(kinds.every((k) => k === 'image/webp'), `collage images not optimized: ${kinds}`);
+  const client = await ctx.newPage();
+  await client.goto(`${BASE}/b/uptempo-entertainment/bite`);
+  await client.locator('section[data-type="direction"] .g-collage__tile img[src*="/f/s/"]').first().waitFor({ state: 'attached', timeout: 10000 });
+  await client.close();
+});
+
+await step('U5. Font files and licence: client downloads only what the licence allows', async () => {
+  await page.goto(`${BASE}/studio/brands/${B}/brand`);
+  const card = page.locator('[data-testid="type-card"]').first();
+  await card.getByTestId('upload-font-files-input').setInputFiles([{ name: 'Northstar-Bold.otf', mimeType: 'font/otf', buffer: Buffer.from('OTTO fake font') }]);
+  await page.getByText('Added 1 font file.').waitFor();
+  await card.getByTestId('upload-license-input').setInputFiles([{ name: 'EULA.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fake') }]);
+  await page.getByText('Licence uploaded.').waitFor();
+  await until(async () => (await server()).brands[0].data.brandTypefaces[0].licenseFile, 'licence not saved');
+  const client = await ctx.newPage();
+  client.setDefaultTimeout(8000);
+  await client.goto(`${BASE}/b/uptempo-entertainment`);
+  await client.locator('.g-fonts').first().waitFor();
+  expect((await client.getByTestId('fonts-download-all').count()) === 0, 'download offered before the licence allows it');
+  await card.getByRole('switch', { name: /allows clients to download/ }).click();
+  await until(async () => (await server()).brands[0].data.brandTypefaces[0].filesDownloadable === true, 'switch not saved');
+  await client.reload();
+  await client.getByTestId('fonts-download-all').first().waitFor();
+  const label = await client.getByTestId('fonts-download-all').first().textContent();
+  expect(/1 file/.test(label), `licence included without sharing: ${label}`);
+  await card.getByRole('switch', { name: /Include the licence/ }).click();
+  await until(async () => (await server()).brands[0].data.brandTypefaces[0].shareLicense === true, 'share not saved');
+  await client.reload();
+  await client.getByTestId('fonts-download-all').first().filter({ hasText: '2 files' }).waitFor();
+  const [download] = await Promise.all([client.waitForEvent('download'), client.getByTestId('fonts-download-all').first().click()]);
+  expect(/Fonts\.zip$/.test(download.suggestedFilename()), download.suggestedFilename());
+  await client.close();
+});
+
+await step('U6. Storage meter shows what’s stored', async () => {
+  await page.goto(`${BASE}/studio/settings`);
+  await page.getByTestId('storage-meter').getByText(/of 10 GB free · 7 files/).waitFor();
+});
+
+await step('U7. Deleting an item removes its files from storage', async () => {
+  await page.goto(`${BASE}/studio/brands/${B}/assets`);
+  await page.locator('[data-testid="asset-card"]', { hasText: 'Northstar Mark' }).click();
+  await page.getByTestId('delete-asset').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete item' }).click();
+  await until(async () => files.objects.size === 4, `files left: ${[...files.objects.keys()].map((k) => k.split('/').pop()).join(', ')}`);
 });
 
 await step('12. Sign out returns to the sign-in screen and forgets the session', async () => {

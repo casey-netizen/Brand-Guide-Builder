@@ -41,6 +41,10 @@ import {
 import { sectionsUsingColor } from '@/lib/store/selectors';
 import { contrastRatio, inkFor, normalizeHex, rgbString, wcagLabel } from '@/lib/utils';
 import { useWorkspaceBundle } from './BrandWorkspace';
+import { UploadButton } from '@/components/ui/UploadButton';
+import { deleteStored, storedFileUrl, uploadRef } from '@/lib/cloud/files';
+import { getDatabase } from '@/lib/store/store';
+import { formatBytes } from '@/lib/utils';
 
 export function BrandData() {
   const { brand, colors, colorGroups, typefaces } = useWorkspaceBundle();
@@ -639,22 +643,7 @@ function TypefaceCard({ typeface: t }: { typeface: BrandTypeface }) {
             value={t.licenseNotes}
             onChange={(e) => updateTypeface(t.id, { licenseNotes: e.target.value })}
           />
-          <div className="row row--wrap" style={{ marginTop: 10 }}>
-            <button className="btn btn--sm" type="button" disabled title="File uploads arrive in Phase 2">
-              <Icon name="upload" /> Upload font files
-            </button>
-            <button className="btn btn--sm" type="button" disabled title="File uploads arrive in Phase 2">
-              <Icon name="upload" /> Upload licence
-            </button>
-            <span className="badge badge--soon">Phase 2</span>
-          </div>
-          <div style={{ marginTop: 12 }}>
-            <Switch
-              checked={t.filesDownloadable}
-              onChange={(v) => updateTypeface(t.id, { filesDownloadable: v })}
-              label="Licence allows clients to download the font files"
-            />
-          </div>
+          <FontFiles t={t} />
         </div>
       </div>
       <div className="color-row__side" style={{ flexDirection: 'column' }}>
@@ -734,5 +723,111 @@ function PillarsEditor() {
         </button>
       </div>
     </div>
+  );
+}
+
+function FontFiles({ t }: { t: BrandTypeface }) {
+  const files = t.fontFiles ?? [];
+  const lic = t.licenseFile ?? null;
+  return (
+    <>
+      {files.length ? (
+        <ul className="file-list" style={{ marginTop: 10 }} data-testid="font-files">
+          {files.map((f) => (
+            <li key={f.id}>
+              <span className="file-list__fmt">{(/\.([a-z0-9]+)$/i.exec(f.fileName)?.[1] ?? 'FILE').toUpperCase()}</span>
+              <span className="file-list__path" title={f.fileName}>
+                {f.fileName}
+              </span>
+              <span className="subtle">{formatBytes(f.bytes)}</span>
+              <button
+                className="icon-btn icon-btn--danger"
+                type="button"
+                aria-label={`Remove ${f.fileName}`}
+                onClick={() => {
+                  updateTypeface(t.id, { fontFiles: files.filter((x) => x.id !== f.id) });
+                  void deleteStored(f.stored);
+                }}
+              >
+                <Icon name="trash" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {lic ? (
+        <ul className="file-list" style={{ marginTop: 6 }} data-testid="license-file">
+          <li>
+            <span className="file-list__fmt">
+              <Icon name="lock" />
+            </span>
+            <span className="file-list__path" title={lic.fileName}>
+              {lic.fileName}
+            </span>
+            <a className="icon-btn" href={storedFileUrl(lic)} download={lic.fileName} aria-label={`Download ${lic.fileName}`}>
+              <Icon name="download" />
+            </a>
+            <button
+              className="icon-btn icon-btn--danger"
+              type="button"
+              aria-label={`Remove ${lic.fileName}`}
+              onClick={() => {
+                updateTypeface(t.id, { licenseFile: null, shareLicense: false });
+                void deleteStored(lic.stored);
+              }}
+            >
+              <Icon name="trash" />
+            </button>
+          </li>
+        </ul>
+      ) : null}
+      <div className="row row--wrap" style={{ marginTop: 10 }}>
+        <UploadButton
+          small
+          multiple
+          accept=".otf,.ttf,.woff,.woff2,.zip,font/*"
+          testId="upload-font-files"
+          onFiles={async (picked, progress) => {
+            const added = [];
+            for (const f of picked) {
+              added.push(await uploadRef(f));
+              progress({ done: added.length, total: picked.length });
+            }
+            const latest = getDatabase().brandTypefaces.find((x) => x.id === t.id)?.fontFiles ?? [];
+            updateTypeface(t.id, { fontFiles: [...latest, ...added] });
+            return `Added ${added.length} font ${added.length === 1 ? 'file' : 'files'}.`;
+          }}
+        >
+          Upload font files
+        </UploadButton>
+        <UploadButton
+          small
+          accept=".pdf,.txt,.md,.html,.doc,.docx,image/*"
+          testId="upload-license"
+          onFiles={async (picked) => {
+            const ref = await uploadRef(picked[0]);
+            if (lic) void deleteStored(lic.stored);
+            updateTypeface(t.id, { licenseFile: ref });
+            return 'Licence uploaded.';
+          }}
+        >
+          {lic ? 'Replace licence' : 'Upload licence'}
+        </UploadButton>
+      </div>
+      <div className="stack-sm" style={{ marginTop: 12 }}>
+        <Switch
+          checked={t.filesDownloadable}
+          onChange={(v) => updateTypeface(t.id, { filesDownloadable: v })}
+          label="Licence allows clients to download the font files"
+        />
+        {lic ? (
+          <Switch
+            checked={!!t.shareLicense}
+            onChange={(v) => updateTypeface(t.id, { shareLicense: v })}
+            label="Include the licence document in the client’s download"
+          />
+        ) : null}
+      </div>
+    </>
   );
 }

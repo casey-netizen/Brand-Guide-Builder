@@ -1,4 +1,7 @@
 'use client';
+import { UploadButton } from '@/components/ui/UploadButton';
+import { uploadPhoto } from '@/lib/uploads';
+import { publicUrl } from '@/lib/platform';
 /** Settings panels for what's written once and used everywhere: Bite Guide pages, packages and "why" notes. */
 import { PackagesFields } from '@/components/editor/BiteEditors';
 import { Field, Segmented } from '@/components/ui/primitives';
@@ -105,9 +108,28 @@ export function BiteTemplatesPanel({ studio }: { studio: Studio | undefined }) {
                           { value: 'right', label: 'Photo right' },
                         ]}
                       />
-                      <p className="field__hint">
-                        {x.image ? 'Photo added.' : 'No photo yet.'} To add or change a photo, send it to me for now; uploading it here arrives with online storage (Phase 2).
-                      </p>
+                      <div className="row row--wrap" style={{ marginTop: 10, gap: 10 }}>
+                        {x.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img className="testimonial-thumb" src={publicUrl(x.image)} alt="" />
+                        ) : null}
+                        <UploadButton
+                          small
+                          accept="image/*"
+                          testId="testimonial-photo"
+                          onFiles={async (files) => {
+                            patch({ image: await uploadPhoto(files[0]) });
+                            return 'Photo updated.';
+                          }}
+                        >
+                          {x.image ? 'Replace photo' : 'Upload photo'}
+                        </UploadButton>
+                        {x.image ? (
+                          <button className="btn btn--sm" type="button" onClick={() => patch({ image: '' })}>
+                            Remove photo
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
                 </div>
