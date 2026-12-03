@@ -308,6 +308,91 @@ await step('U7. Tick several items and delete them together; their files leave s
   await until(async () => !(await server()).brands[0].data.brandAssets.some((a) => a.name === 'Sky Illustrations' || a.name === 'Northstar Wordmark'), 'not deleted online');
 });
 
+await step('P1. Publish a guide: the client opens it at the brand’s own link without signing in', async () => {
+  await page.goto(`${BASE}/studio/brands/${B}/share`);
+  const card = page.getByTestId('share-brand');
+  await card.getByText('Not published').waitFor();
+  expect((await page.getByTestId('share-url-brand').textContent()).endsWith('/uptempo-entertainment'), 'link should be /uptempo-entertainment');
+  await page.getByTestId('publish-brand').click();
+  await card.getByTestId('share-live').filter({ hasText: 'version 1' }).waitFor();
+  const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const client = await visitor.newPage();
+  await client.goto(`${BASE}/uptempo-entertainment`);
+  await client.locator('.guide').waitFor();
+  expect((await client.getByRole('heading', { name: 'Sign in' }).count()) === 0, 'asked to sign in');
+  await client.goto(`${BASE}/uptempo-entertainment/bite`);
+  await client.getByTestId('guide-unavailable').waitFor();
+  await visitor.close();
+});
+
+await step('P2. Later edits stay private until you publish again; older versions can go live again', async () => {
+  await page.goto(`${BASE}/studio/brands/${B}`);
+  const name = page.getByLabel('Brand name');
+  await name.fill('Uptempo Published Two');
+  await until(async () => (await server()).brands[0].name === 'Uptempo Published Two', 'rename not saved');
+  const peek = async () => (await (await fetch(`${BASE}/api/g/uptempo-entertainment/brand?preview=1`)).json()).brand.name;
+  expect((await peek()) !== 'Uptempo Published Two', 'unpublished edit is visible to clients');
+  await page.goto(`${BASE}/studio/brands/${B}/share`);
+  const card = page.getByTestId('share-brand');
+  await page.getByTestId('publish-brand').click();
+  await card.getByTestId('share-live').filter({ hasText: 'version 2' }).waitFor();
+  expect((await peek()) === 'Uptempo Published Two', 'publish didn’t update the client copy');
+  await card.getByText('Version history (2)').click();
+  await card.getByRole('button', { name: 'Make live' }).click();
+  await card.getByTestId('share-live').filter({ hasText: 'version 1' }).waitFor();
+  expect((await peek()) !== 'Uptempo Published Two', 'version 1 not live');
+  await card.getByRole('button', { name: 'View' }).first().click();
+  await page.getByText('version 2 · what clients saw').waitFor();
+  await page.getByRole('button', { name: 'Back to Publishing' }).click();
+  await page.goto(`${BASE}/studio/brands/${B}`);
+  await page.getByLabel('Brand name').fill('Uptempo Entertainment');
+  await until(async () => (await server()).brands[0].name === 'Uptempo Entertainment', 'rename back not saved');
+});
+
+await step('P3. A password, when set, is asked once per device; wrong ones are refused', async () => {
+  await page.goto(`${BASE}/studio/brands/${B}/share`);
+  const card = page.getByTestId('share-brand');
+  await card.getByRole('switch', { name: 'Password protect' }).click();
+  await page.getByTestId('password-brand').fill('tempo123');
+  await card.getByRole('button', { name: 'Save password' }).click();
+  await card.getByText('Change password').waitFor();
+  const stored = JSON.stringify([...files.objects.entries()].filter(([k]) => k.includes('meta.json')).map(([, o]) => new TextDecoder().decode(o.data)));
+  expect(!stored.includes('tempo123'), 'password stored as plain text');
+  const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const client = await visitor.newPage();
+  await client.goto(`${BASE}/uptempo-entertainment`);
+  await client.getByTestId('guide-password').fill('wrong');
+  await client.getByTestId('guide-unlock').click();
+  await client.getByText('That password isn’t right.').waitFor();
+  expect((await client.locator('.guide').count()) === 0, 'guide shown with a wrong password');
+  await client.getByTestId('guide-password').fill('tempo123');
+  await client.getByTestId('guide-unlock').click();
+  await client.locator('.guide').waitFor();
+  await client.reload();
+  await client.locator('.guide').waitFor();
+  expect((await client.getByTestId('guide-password').count()) === 0, 'asked again after unlocking');
+  // The guide copy itself is refused without the password.
+  expect((await fetch(`${BASE}/api/g/uptempo-entertainment/brand`)).status === 401, 'copy readable without the password');
+  // Removing the password makes it public again.
+  await card.getByRole('switch', { name: 'Password protect' }).click();
+  await until(async () => (await fetch(`${BASE}/api/g/uptempo-entertainment/brand?preview=1`)).status === 200, 'still locked after removing the password');
+  await visitor.close();
+});
+
+await step('P4. Turning the link off hides the guide; turning it back on restores it', async () => {
+  const card = page.getByTestId('share-brand');
+  await card.getByRole('button', { name: 'Turn off link' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Turn off link' }).click();
+  await card.getByText('Link turned off').waitFor();
+  expect((await fetch(`${BASE}/api/g/uptempo-entertainment/brand`)).status === 404, 'guide still served');
+  await card.getByRole('button', { name: 'Turn link back on' }).click();
+  await card.getByTestId('share-live').waitFor();
+  const res = await fetch(`${BASE}/api/g/uptempo-entertainment/brand`);
+  expect(res.status === 200, `not back: ${res.status}`);
+  const status = await (await fetch(`${BASE}/api/publish/uptempo-entertainment/brand`)).json();
+  expect(status.error, 'studio status readable without signing in');
+});
+
 await step('12. Sign out returns to the sign-in screen and forgets the session', async () => {
   await page.goto(`${BASE}/studio`);
   await page.getByTestId('sign-out').click();

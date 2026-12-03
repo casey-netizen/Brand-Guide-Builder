@@ -2565,3 +2565,116 @@ a.stat:hover {
   margin-top: var(--s3);
   animation: rise 0.2s var(--ease);
 }
+
+/* ======================= Publishing & Sharing ======================= */
+.share-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: var(--s6);
+  align-items: start;
+}
+.share-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.share-card__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.share-card__body {
+  display: grid;
+  gap: var(--s5);
+}
+.share-link {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 10px);
+  background: var(--surface-2, rgba(0, 0, 0, 0.02));
+}
+.share-link__label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.share-link__url {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.share-link a[aria-disabled='true'] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.share-publish {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+.share-password {
+  display: grid;
+  gap: var(--s2);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.share-password__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+}
+.share-password__form .input {
+  flex: 1 1 200px;
+}
+.share-password__hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+.share-versions {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.share-versions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.share-versions__list {
+  list-style: none;
+  margin: var(--s3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+.share-versions__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  justify-content: space-between;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.share-off {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.share-view__bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s3) var(--s5);
+  background: var(--bg, #fff);
+  border-bottom: 1px solid var(--line);
+}

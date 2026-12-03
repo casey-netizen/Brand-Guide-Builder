@@ -194,7 +194,7 @@ function CreateBrandModal({ db, onClose }: { db: Database; onClose: () => void }
         <Field
           label="Guide URL"
           error={(submitted || slugEdited) && effectiveSlug ? slugError : submitted ? slugError : null}
-          hint={<span className="mono">{GUIDE_HOST}/b/{effectiveSlug || '…'}</span>}
+          hint={<span className="mono">{GUIDE_HOST}/{effectiveSlug || '…'}</span>}
         >
           {(id) => (
             <input

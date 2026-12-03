@@ -24,9 +24,16 @@ function encodeKey(key: string) {
   return key.split('/').map(encodeURIComponent).join('/');
 }
 
+/** Set on a published guide's page, so a font licence it shares can be opened by the client. */
+let publishedLink: string | null = null;
+export function setPublishedLink(link: string | null) {
+  publishedLink = link;
+}
+
 /** Address of a stored file. */
 export function storedUrl(path: string): string {
-  return `/f/${encodeKey(path)}`;
+  const url = `/f/${encodeKey(path)}`;
+  return publishedLink && path.includes('/private/') ? `${url}?g=${encodeURIComponent(publishedLink)}` : url;
 }
 
 /** Address of an uploaded font or licence file ('' if it isn't stored online). */
@@ -45,20 +52,21 @@ function randomPart() {
   return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function call(path: string, init: RequestInit): Promise<Response> {
+/** A request to the app's server code, signed in. */
+export async function call(path: string, init: RequestInit): Promise<Response> {
   const go = async (token: string) => fetch(path, { ...init, headers: { ...(init.headers as Record<string, string>), authorization: `Bearer ${token}` } });
   let token = await getAccessToken();
-  if (!token) throw new Error('You’re signed out. Sign in again to upload.');
+  if (!token) throw new Error('You’re signed out. Sign in again.');
   let res = await go(token);
   if (res.status === 401) {
     token = await renewAfterRejection();
-    if (!token) throw new Error('You’re signed out. Sign in again to upload.');
+    if (!token) throw new Error('You’re signed out. Sign in again.');
     res = await go(token);
   }
   return res;
 }
 
-async function errorOf(res: Response, fallback: string) {
+export async function errorOf(res: Response, fallback: string) {
   try {
     const j = await res.json();
     return String(j.error ?? fallback);

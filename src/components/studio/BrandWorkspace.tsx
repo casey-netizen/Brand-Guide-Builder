@@ -60,6 +60,7 @@ export function BrandWorkspace({ brandId, children }: { brandId: string; childre
     { href: `${base}/bite`, label: 'Bite Guide' },
     { href: `${base}/editor`, label: 'Brand Guide' },
     { href: `${base}/preview`, label: 'Preview' },
+    { href: `${base}/share`, label: 'Publishing & Sharing' },
   ];
 
   return (
@@ -96,9 +97,6 @@ export function BrandWorkspace({ brandId, children }: { brandId: string; childre
               {t.label}
             </Link>
           ))}
-          <span className="ws-tab ws-tab--disabled" aria-disabled="true" title="Coming in Phase 4">
-            Publishing &amp; Sharing <span className="badge badge--soon">Phase 4</span>
-          </span>
         </nav>
       </header>
       {children}

@@ -40,13 +40,13 @@ function CloudGate({ children }: { children: ReactNode }) {
   );
 }
 
-function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
+export function AuthFrame({ title, eyebrow = 'Guide Builder', children }: { title: string; eyebrow?: string; children: ReactNode }) {
   return (
     <div className="auth">
       <div className="auth__card">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="auth__logo" src={publicUrl(STUDIO_LOGO.onLight.vertical)} alt={STUDIO_LOGO.name} />
-        <p className="auth__eyebrow">Guide Builder</p>
+        <p className="auth__eyebrow">{eyebrow}</p>
         <h1 className="auth__title">{title}</h1>
         {children}
       </div>

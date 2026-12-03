@@ -3,6 +3,7 @@
  * Every change to data goes through these functions. Keeping writes in one
  * place means Phase 2 can swap them for database calls without touching the UI.
  */
+import { RESERVED_LINK_NAMES } from '../site';
 import { CATEGORY_FOLDERS } from '../naming';
 import { buildSection, makeBlock } from '../model/templates';
 import { BITE_SECTION_TYPES, biteTemplates } from '../model/studio-defaults';
@@ -80,6 +81,8 @@ export interface NewBrandInput {
 }
 
 export function slugTaken(db: Database, slug: string, exceptBrandId?: ID): boolean {
+  // The app's own addresses (e.g. /studio) can't be a client's link name.
+  if (RESERVED_LINK_NAMES.has(slug)) return true;
   return db.brands.some((b) => b.slug === slug && b.id !== exceptBrandId);
 }
 

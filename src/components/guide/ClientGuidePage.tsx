@@ -12,7 +12,7 @@ import type { GuideKind } from '@/lib/model/types';
  * browser's print dialog, where "Save as PDF" produces the file. Waits for fonts
  * and images first so nothing prints blank.
  */
-function usePrintOnOpen(ready: boolean) {
+export function usePrintOnOpen(ready: boolean) {
   useEffect(() => {
     if (!ready || !wantsPrint()) return;
     document.documentElement.dataset.print = 'true';

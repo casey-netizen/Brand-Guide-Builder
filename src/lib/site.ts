@@ -7,6 +7,9 @@ import { publicUrl } from '@/lib/platform';
 // Written out in full so Next.js can fill it in at build time.
 export const GUIDE_HOST = process.env.NEXT_PUBLIC_GUIDE_HOST || 'brands.brandstoreystudio.com';
 
+/** First parts of an address that belong to the app, so a brand can't use them as its link name. */
+export const RESERVED_LINK_NAMES = new Set(['studio', 'b', 'api', 'f', 'assets', 'demo-assets', 'studio-assets', 'studio-fonts', 'favicon-ico', 'robots-txt']);
+
 /** Used only until a studio name is saved in Settings. */
 export const DEFAULT_STUDIO_NAME = 'Brand Storey Studio';
 

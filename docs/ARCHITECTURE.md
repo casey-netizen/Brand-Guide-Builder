@@ -60,6 +60,15 @@ All writes go through `src/lib/store/actions.ts`, and all reads through `useData
 - `worker/config.generated.js` is written by `npm run build` from the same build variables (public values only).
 - Client side: `src/lib/cloud/files.ts` (upload, delete, usage, photo optimization to ≤2400 px WebP), `src/lib/uploads.ts` (grouping files into library items by name; vector files into `Vector Files/`), `src/components/ui/UploadButton.tsx`. Uploads are disabled in browser-only mode.
 
+## Publishing (Phase 4)
+- **Client links are the brand's name:** `/<brand-slug>` for the Brand Guide and `/<brand-slug>/bite` for the Bite Guide (`src/site/main.tsx` sends these to `PublishedGuidePage`, outside the sign-in screen). Names the app uses itself (`studio`, `api`, `f`, …) are reserved in `src/lib/site.ts`, so no brand can take them.
+- **Publishing stores a frozen copy** (`makeSnapshot` in `src/lib/cloud/publish.ts`: the client bundle, with "Last updated" set to the publish date) in R2 under `p/<slug>/<kind>/v/<n>.json`, stored exactly as sent. `meta.json` beside it holds the owner studio, the version list, which version is live, whether the link is on, and the optional password (PBKDF2 hash + salt only). Server code: `worker/publish.js`.
+- **Opening a guide never touches Supabase**, so links keep working if the database is paused. Only publishing and the studio's link controls need a sign-in.
+- **Passwords are optional.** When set, `/api/g/…` refuses the copy until the right password is entered; the device then gets a 30-day cookie. Changing or removing the password signs every device out.
+- **Shared font licences** are private files; a published guide lists the ones it may hand out, and `/f/…?g=<slug>/<kind>` serves only those, only while the link is on and unlocked.
+- **View counts** are a small counter per guide (`views.json`). The studio's "Open" button adds `?preview=1`, which isn't counted.
+- Renaming a brand's link name moves its link: publish again at the new name; the old address stops working.
+
 ## Rendering
 
 `components/guide/` renders a guide from a `BrandBundle`:

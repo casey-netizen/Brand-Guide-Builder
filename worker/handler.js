@@ -1,4 +1,5 @@
-// The app's only server code: stores and serves uploaded files in Cloudflare R2.
+// The app's only server code: stores and serves uploaded files in Cloudflare R2,
+// and publishes guides (see publish.js).
 //
 //   PUT    /api/files/<key>   upload (signed in, own studio only)
 //   DELETE /api/files/<key>   delete (signed in, own studio only)
@@ -8,11 +9,14 @@
 // Keys look like  s/<studio id>/<public|private>/<random id>/<file name>.
 // "public" files (images, logos, fonts the client may download) are readable by
 // anyone who has the exact address, which includes a long random part that
-// can't be guessed. "private" files (font licences) need your sign-in.
+// can't be guessed. "private" files (font licences) need your sign-in, or a published
+// guide that shares that licence (?g=<brand>/<guide>).
 //
 // Sign-in is checked by asking Supabase which studio the caller's session
 // belongs to; the database's own rules answer that, so this code holds no
 // secret keys.
+
+import { handlePublish, publishedFileAllowed } from './publish.js';
 
 const MAX_BYTES = 95 * 1024 * 1024; // Cloudflare's free plan accepts uploads up to 100 MB.
 const KEY = /^s\/([0-9a-f-]{36})\/(public|private)\/[A-Za-z0-9_-]{10,}\/[^/]{1,200}$/;
@@ -53,7 +57,11 @@ async function serve(request, env, key) {
   const m = KEY.exec(key);
   if (!m) return new Response('Not found', { status: 404 });
   const isPrivate = m[2] === 'private';
-  if (isPrivate && (await studioFor(request, env)) !== m[1]) return new Response('Not found', { status: 404 });
+  if (isPrivate) {
+    const link = new URL(request.url).searchParams.get('g');
+    const allowed = link ? await publishedFileAllowed(request, env, link, key) : (await studioFor(request, env)) === m[1];
+    if (!allowed) return new Response('Not found', { status: 404 });
+  }
   const obj = await env.FILES.get(key);
   if (!obj) return new Response('Not found', { status: 404 });
   const name = obj.customMetadata?.name || key.split('/').pop();
@@ -78,6 +86,10 @@ export async function handle(request, env) {
   try {
     if (path.startsWith('/f/') && (request.method === 'GET' || request.method === 'HEAD')) {
       return await serve(request, env, decodeKey(path.slice(3)));
+    }
+
+    if (path.startsWith('/api/g/') || path.startsWith('/api/publish/')) {
+      return await handlePublish(request, env, path, studioFor);
     }
 
     if (path === '/api/usage' && request.method === 'GET') {

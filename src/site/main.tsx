@@ -19,6 +19,9 @@ import PreviewPage from '../app/studio/brands/[brandId]/preview/page';
 import GuidePage from '../app/b/[slug]/page';
 import BiteGuidePage from '../app/b/[slug]/bite/page';
 import BiteEditorPage from '../app/studio/brands/[brandId]/bite/page';
+import SharePage from '../app/studio/brands/[brandId]/share/page';
+import { PublishedGuidePage } from '../components/guide/PublishedGuidePage';
+import { RESERVED_LINK_NAMES } from '../lib/site';
 
 const BRAND_PAGES: Record<string, () => ReactNode> = {
   '': () => <OverviewPage />,
@@ -27,7 +30,15 @@ const BRAND_PAGES: Record<string, () => ReactNode> = {
   editor: () => <EditorPage />,
   bite: () => <BiteEditorPage />,
   preview: () => <PreviewPage />,
+  share: () => <SharePage />,
 };
+
+/** A published guide at the client's own link: /<brand-name> or /<brand-name>/bite. No sign-in. */
+function publishedRoute(path: string): { slug: string; kind: 'brand' | 'bite' } | null {
+  const m = path.match(/^\/([a-z0-9][a-z0-9-]*)(\/bite)?\/?$/);
+  if (!m || RESERVED_LINK_NAMES.has(m[1])) return null;
+  return { slug: m[1], kind: m[2] ? 'bite' : 'brand' };
+}
 
 function Router() {
   const path = useLocationPath();
@@ -64,12 +75,18 @@ function Router() {
   return <p>Not found: {path}</p>;
 }
 
+const published = publishedRoute(location.pathname);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ToastProvider>
-      <AuthGate>
-        <Router />
-      </AuthGate>
+      {published ? (
+        <PublishedGuidePage slug={published.slug} kind={published.kind} />
+      ) : (
+        <AuthGate>
+          <Router />
+        </AuthGate>
+      )}
     </ToastProvider>
   </StrictMode>,
 );
