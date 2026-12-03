@@ -133,6 +133,18 @@ await step('12. Theme: sharp corners + top navigation', async () => {
 
 await step('13. Brand data: changing a HEX updates the palette everywhere', async () => {
   await page.getByRole('link', { name: 'Brand Data' }).click();
+  // Colors show as cards; dragging one onto another swaps them.
+  const cards = page.locator('#colors [data-testid="color-group"]').first().getByTestId('color-card');
+  const names = async () => cards.locator('.color-card__name').allTextContents();
+  const before = await names();
+  await cards.nth(0).dragTo(cards.nth(1));
+  await settle();
+  const after = await names();
+  expect(after[0] === before[1] && after[1] === before[0], `swap: ${before.slice(0, 2)} → ${after.slice(0, 2)}`);
+  await cards.nth(0).dragTo(cards.nth(1));
+  await settle();
+  expect((await names())[0] === before[0], 'swap back');
+  await cards.first().click();
   const hex = page.locator('#colors [data-testid="color-row"]').first().getByLabel('HEX');
   await hex.fill('#222244');
   await hex.blur();

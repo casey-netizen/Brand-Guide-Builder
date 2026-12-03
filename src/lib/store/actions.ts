@@ -357,6 +357,19 @@ export function moveColor(colorId: ID, toIndex: number) {
   });
 }
 
+/** Swap two colors' places (drag one card onto another). Across collections, they trade collections too. */
+export function swapColors(aId: ID, bId: ID) {
+  if (aId === bId) return;
+  mutate((db) => {
+    const a = db.brandColors.find((c) => c.id === aId);
+    const b = db.brandColors.find((c) => c.id === bId);
+    if (!a || !b || a.brandId !== b.brandId) return;
+    [a.position, b.position] = [b.position, a.position];
+    [a.groupId, b.groupId] = [b.groupId, a.groupId];
+    touchBrand(db, a.brandId);
+  });
+}
+
 /** Move a color into another collection (to the end). */
 export function setColorGroup(colorId: ID, groupId: ID) {
   mutate((db) => {

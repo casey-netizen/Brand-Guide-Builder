@@ -34,6 +34,7 @@ import {
   deleteTypeface,
   duplicateTypeface,
   moveColor,
+  swapColors,
   updateColor,
   updateStrategy,
   updateTypeface,
@@ -264,6 +265,10 @@ function ColorGroupBlock({
 }) {
   const { brand } = useWorkspaceBundle();
   const [confirm, setConfirm] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  const open = colors.find((c) => c.id === openId) ?? null;
   return (
     <div className="color-group" data-testid="color-group">
       <div className="color-group__head">
@@ -306,14 +311,74 @@ function ColorGroupBlock({
           </button>
         </div>
       </div>
-      <div className="color-rows">
-        {colors.map((c, i) => (
-          <ColorRow key={c.id} color={c} index={i} total={colors.length} />
+      <div className="color-cards" role="list" aria-label={`${group.name || 'Collection'} colors`}>
+        {colors.map((c) => (
+          <div
+            key={c.id}
+            role="listitem"
+            className="color-card-wrap"
+            data-dragging={dragId === c.id ? 'true' : undefined}
+            data-over={overId === c.id && dragId !== c.id ? 'true' : undefined}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData('text/x-color', c.id);
+              e.dataTransfer.effectAllowed = 'move';
+              setDragId(c.id);
+            }}
+            onDragEnd={() => {
+              setDragId(null);
+              setOverId(null);
+            }}
+            onDragOver={(e) => {
+              if (!Array.from(e.dataTransfer.types).includes('text/x-color')) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+              setOverId(c.id);
+            }}
+            onDragLeave={() => setOverId((o) => (o === c.id ? null : o))}
+            onDrop={(e) => {
+              e.preventDefault();
+              const from = e.dataTransfer.getData('text/x-color');
+              if (from) swapColors(from, c.id);
+              setOverId(null);
+              setDragId(null);
+            }}
+          >
+            <button
+              type="button"
+              className="color-card"
+              aria-pressed={c.id === openId}
+              aria-label={`${c.name}, ${c.hex}. Edit`}
+              onClick={() => setOpenId(c.id === openId ? null : c.id)}
+              data-testid="color-card"
+            >
+              <span className="color-card__swatch" style={{ background: c.hex, color: inkFor(c.hex) }}>
+                {group.biteOnly ? null : <span className="color-card__role">{c.role}</span>}
+                <Icon name="grip" className="color-card__grip" />
+              </span>
+              <span className="color-card__body">
+                <span className="color-card__name">{c.name}</span>
+                <span className="color-card__hex">{c.hex}</span>
+              </span>
+            </button>
+          </div>
         ))}
+        <button
+          type="button"
+          className="color-card color-card--add"
+          onClick={() => setOpenId(addColor(brand.id, group.id))}
+          aria-label={`Add color to ${group.name || 'this collection'}`}
+        >
+          <Icon name="plus" />
+          <span>Add color</span>
+        </button>
       </div>
-      <button className="btn btn--sm" type="button" style={{ marginTop: 12 }} onClick={() => addColor(brand.id, group.id)}>
-        <Icon name="plus" /> Add color to {group.name || 'this collection'}
-      </button>
+      {colors.length > 1 ? <p className="field__hint color-cards__hint">Drag a card onto another to swap them. Click a card to edit it.</p> : null}
+      {open ? (
+        <div className="color-editor">
+          <ColorRow key={open.id} color={open} index={colors.indexOf(open)} total={colors.length} onDone={() => setOpenId(null)} />
+        </div>
+      ) : null}
       {confirm ? (
         <ConfirmDialog
           title={`Delete “${group.name}”?`}
@@ -333,7 +398,7 @@ function ColorGroupBlock({
   );
 }
 
-function ColorRow({ color, index, total }: { color: BrandColor; index: number; total: number }) {
+function ColorRow({ color, index, total, onDone }: { color: BrandColor; index: number; total: number; onDone?: () => void }) {
   const bundle = useWorkspaceBundle();
   const [confirm, setConfirm] = useState(false);
   const usedIn = sectionsUsingColor(bundle, color.id);
@@ -456,11 +521,16 @@ function ColorRow({ color, index, total }: { color: BrandColor; index: number; t
         </div>
       </div>
       <div className="color-row__side">
-        <button className="icon-btn" type="button" aria-label={`Move ${color.name} up`} disabled={index === 0} onClick={() => moveColor(color.id, index - 1)}>
-          <Icon name="up" />
+        {onDone ? (
+          <button className="icon-btn" type="button" aria-label="Close" onClick={onDone}>
+            <Icon name="close" />
+          </button>
+        ) : null}
+        <button className="icon-btn" type="button" aria-label={`Move ${color.name} earlier`} disabled={index === 0} onClick={() => moveColor(color.id, index - 1)}>
+          <Icon name="left" />
         </button>
-        <button className="icon-btn" type="button" aria-label={`Move ${color.name} down`} disabled={index === total - 1} onClick={() => moveColor(color.id, index + 1)}>
-          <Icon name="down" />
+        <button className="icon-btn" type="button" aria-label={`Move ${color.name} later`} disabled={index === total - 1} onClick={() => moveColor(color.id, index + 1)}>
+          <Icon name="right" />
         </button>
         <button className="icon-btn icon-btn--danger" type="button" aria-label={`Delete ${color.name}`} onClick={() => setConfirm(true)}>
           <Icon name="trash" />
