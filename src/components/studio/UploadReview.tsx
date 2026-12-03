@@ -10,7 +10,12 @@ import { ASSET_CATEGORIES, ASSET_CATEGORY_LABELS, type AssetCategory } from '@/l
 import type { PlannedItem, UploadProgress } from '@/lib/uploads';
 import { formatBytes } from '@/lib/utils';
 
+/** One category for a whole upload (the way a single folder or a few files are uploaded). */
 function guessCategory(plan: PlannedItem[]): AssetCategory {
+  const counts = new Map<AssetCategory, number>();
+  for (const g of plan) if (g.category) counts.set(g.category, (counts.get(g.category) ?? 0) + g.files.length);
+  const top = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (top) return top;
   const names = plan.flatMap((g) => g.files.map((f) => `${f.relPath} ${f.file.name}`.toLowerCase())).join(' ');
   if (/\bicons?\b/.test(names)) return 'icons';
   if (/\b(pattern|texture)s?\b/.test(names)) return 'patterns-textures';
@@ -30,10 +35,17 @@ export function UploadReview({
 }: {
   plan: PlannedItem[];
   onClose: () => void;
-  onUpload: (plan: PlannedItem[], category: AssetCategory, progress: (p: UploadProgress) => void) => Promise<string>;
+  onUpload: (plan: PlannedItem[], category: AssetCategory | ((item: PlannedItem) => AssetCategory), progress: (p: UploadProgress) => void) => Promise<string>;
 }) {
   const [plan, setPlan] = useState(initial);
   const [category, setCategory] = useState<AssetCategory>(() => guessCategory(initial));
+  // A whole Brand Assets folder (several kinds of files) is sorted into categories by its subfolders.
+  const mixed = new Set(initial.map((g) => g.category).filter(Boolean)).size > 1;
+  const [sorted, setSorted] = useState(mixed);
+  const [itemCats, setItemCats] = useState<Record<string, AssetCategory>>(() =>
+    Object.fromEntries(initial.map((g) => [g.key, g.category ?? guessCategory(initial)])),
+  );
+  const catOf = useCallback((g: PlannedItem) => itemCats[g.key] ?? category, [itemCats, category]);
   const [asOne, setAsOne] = useState(false);
   const [oneName, setOneName] = useState(() => initial[0]?.name ?? '');
   const [progress, setProgress] = useState<UploadProgress | null>(null);
@@ -48,7 +60,7 @@ export function UploadReview({
   const fileCount = plan.reduce((n, g) => n + g.files.length, 0);
   const bytes = plan.reduce((n, g) => n + g.files.reduce((m, f) => m + f.file.size, 0), 0);
   const effective: PlannedItem[] = useMemo(
-    () => (asOne ? [{ key: 'one', name: oneName.trim() || 'Untitled', files: plan.flatMap((g) => g.files) }] : plan),
+    () => (asOne ? [{ key: 'one', name: oneName.trim() || 'Untitled', files: plan.flatMap((g) => g.files), category: null }] : plan),
     [asOne, oneName, plan],
   );
 
@@ -98,7 +110,7 @@ export function UploadReview({
               setError(null);
               setProgress({ done: 0, total: fileCount });
               try {
-                const msg = await onUpload(effective, category, setProgress);
+                const msg = await onUpload(effective, sorted && !asOne ? catOf : category, setProgress);
                 toast(msg);
                 onClose();
               } catch (e) {
@@ -116,16 +128,32 @@ export function UploadReview({
     >
       <div className="upload-review">
         <div className="upload-review__controls">
-          <label className="field">
-            <span className="field__label">Category</span>
-            <select className="select" value={category} onChange={(e) => setCategory(e.target.value as AssetCategory)} disabled={busy} data-testid="upload-category">
-              {ASSET_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {ASSET_CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-          </label>
+          {mixed && !asOne ? (
+            <div className="field">
+              <span className="field__label">Categories</span>
+              <Segmented
+                label="Categories"
+                value={sorted ? 'sorted' : 'one'}
+                onChange={(v) => !busy && setSorted(v === 'sorted')}
+                options={[
+                  { value: 'sorted', label: 'Sort automatically' },
+                  { value: 'one', label: 'All in one' },
+                ]}
+              />
+            </div>
+          ) : null}
+          {!sorted || asOne || !mixed ? (
+            <label className="field">
+              <span className="field__label">Category</span>
+              <select className="select" value={category} onChange={(e) => setCategory(e.target.value as AssetCategory)} disabled={busy} data-testid="upload-category">
+                {ASSET_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {ASSET_CATEGORY_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <div className="field">
             <span className="field__label">Group as</span>
             <Segmented
@@ -155,9 +183,11 @@ export function UploadReview({
                 </button>
               </div>
             ) : null}
-            {plan.map((g) => (
+            {(sorted && mixed ? [...plan].sort((a, b) => ASSET_CATEGORIES.indexOf(catOf(a)) - ASSET_CATEGORIES.indexOf(catOf(b))) : plan).map((g) => (
             <ReviewItem
               key={g.key}
+              category={sorted && mixed ? catOf(g) : undefined}
+              onCategory={(c) => setItemCats((m) => ({ ...m, [g.key]: c }))}
               picked={plan.length > 1 ? picked.includes(g.key) : undefined}
               onPick={(v) => setPicked((p) => (v ? [...p, g.key] : p.filter((k) => k !== g.key)))}
               name={g.name}
@@ -189,7 +219,11 @@ function ReviewItem({
   lockedVersions,
   picked,
   onPick,
+  category,
+  onCategory,
 }: {
+  category?: AssetCategory;
+  onCategory?: (c: AssetCategory) => void;
   picked?: boolean;
   onPick?: (v: boolean) => void;
   name: string;
@@ -219,6 +253,18 @@ function ReviewItem({
           <span className="field__label">Item name</span>
           <input className="input" value={name} onChange={(e) => onName(e.target.value)} disabled={busy} />
         </label>
+        {category ? (
+          <label className="field">
+            <span className="field__label">Category</span>
+            <select className="select" value={category} onChange={(e) => onCategory?.(e.target.value as AssetCategory)} disabled={busy} data-testid="review-item-category">
+              {ASSET_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {ASSET_CATEGORY_LABELS[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </div>
       <span className="field__label">{versions.length === 1 ? 'Version' : `${versions.length} versions`}</span>
       <ul className="upload-review__versions">

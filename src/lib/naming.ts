@@ -109,3 +109,45 @@ function tidy(s: string) {
   return s.replace(/\s{2,}/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '').trim();
 }
 
+
+/* ------------------------------------------ sorting a whole Brand Assets folder */
+
+// Folder and file words for each category, checked in this order (the more specific first).
+const CATEGORY_WORDS: [AssetCategory, RegExp][] = [
+  ['secondary-logos', /\b(secondary|alternate|alternative|alt)\b/],
+  ['brand-marks', /\b(brand ?marks?|sub ?marks?|logo ?marks?|monograms?|badges?|favicons?|emblems?|seals?)\b/],
+  ['primary-logos', /\b(primary|main ?logos?|logos?|wordmarks?|lockups?)\b/],
+  ['icons', /\b(icons?|iconography)\b/],
+  ['typography', /\b(fonts?|typography|typefaces?)\b/],
+  ['illustrations', /\b(illustrations?|graphics|artwork|drawings?|stickers?)\b/],
+  ['patterns-textures', /\b(patterns?|textures?|backgrounds?)\b/],
+  ['photography', /\b(photos?|photography|imagery|images|pictures|headshots?)\b/],
+  ['social-media', /\b(social|social media|instagram|facebook|linkedin|tiktok|pinterest|stories|posts?|highlights?)\b/],
+  ['packaging', /\b(packaging|labels?|boxes|bags|wrappers?)\b/],
+  ['print', /\b(print|business ?cards?|stationery|letterheads?|flyers?|brochures?|signage|signs?|banners?|posters?|menus?)\b/],
+];
+// Folders that say how a file is stored, not what it is (skipped when sorting).
+const STORAGE_FOLDER = /^(vector files?|vectors?|svgs?|pngs?|jpe?gs?|eps|pdfs?|ai|web|print ready|rgb|cmyk|high ?res|low ?res|transparent|exports?|final|files?)$/i;
+
+const matchCategory = (text: string): AssetCategory | null => {
+  const t = text.toLowerCase().replace(/[_-]+/g, ' ');
+  return CATEGORY_WORDS.find(([, re]) => re.test(t))?.[0] ?? null;
+};
+
+/**
+ * Which category a file belongs in, from the folders it was uploaded in
+ * (closest folder first, e.g. "Brand Assets/Logos/Secondary Logos/…") and then
+ * its own name. Null when nothing says.
+ */
+export function categoryFromPath(relPath: string): AssetCategory | null {
+  const parts = relPath.split('/').filter(Boolean);
+  const fileName = parts.pop() ?? '';
+  // The picked folder itself ("Brand Assets") doesn't say anything when there are folders under it.
+  const folders = parts.length > 1 ? parts.slice(1) : parts;
+  for (const folder of [...folders].reverse()) {
+    if (STORAGE_FOLDER.test(folder.trim())) continue;
+    const hit = matchCategory(folder);
+    if (hit) return hit;
+  }
+  return matchCategory(fileName.replace(/\.[a-z0-9]+$/i, ''));
+}

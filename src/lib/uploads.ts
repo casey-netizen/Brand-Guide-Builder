@@ -12,7 +12,7 @@
 import { imageSize, optimizePhoto, uploadBlob, guessType, storedUrl } from './cloud/files';
 import type { AssetCategory, AssetFile, PreviewBackground } from './model/types';
 import { createId } from './utils';
-import { sharedStart, splitName } from './naming';
+import { categoryFromPath, sharedStart, splitName } from './naming';
 export { splitName } from './naming';
 
 const VECTOR = /\.(svg|eps|ai|pdf)$/i;
@@ -25,6 +25,8 @@ export interface PlannedItem {
   key: string;
   name: string;
   files: { file: File; variant: string; relPath: string }[];
+  /** Where its folder (or name) says it belongs; null when nothing says. */
+  category: AssetCategory | null;
 }
 
 /** Group a batch of files (optionally picked as a folder) into items with versions. */
@@ -34,9 +36,11 @@ export function planUpload(files: File[]): PlannedItem[] {
   const groups = new Map<string, PlannedItem>();
   for (const file of named) {
     const { item, variant } = splitName(file.name, protect);
-    const key = item.toLowerCase();
     const relPath = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
-    const g = groups.get(key) ?? { key, name: item, files: [] };
+    const category = categoryFromPath(relPath);
+    // Same name in different categories (e.g. "Logo" under Primary and Secondary) stays two items.
+    const key = `${category ?? ''}|${item.toLowerCase()}`;
+    const g = groups.get(key) ?? { key, name: item, files: [], category };
     g.files.push({ file, variant, relPath });
     groups.set(key, g);
   }
@@ -46,21 +50,23 @@ export function planUpload(files: File[]): PlannedItem[] {
 /** Upload a reviewed plan. Returns new library items (pass to addAssets). */
 export async function uploadPlan(
   plan: PlannedItem[],
-  category: AssetCategory,
+  /** One category for everything, or each item's own. */
+  category: AssetCategory | ((item: PlannedItem) => AssetCategory),
   onProgress?: (p: UploadProgress) => void,
 ): Promise<{ name: string; category: AssetCategory; folder: string; published: boolean; files: AssetFile[] }[]> {
-  const folder = CATEGORY_FOLDERS[category];
   const total = plan.reduce((n, g) => n + g.files.length, 0);
   let done = 0;
   onProgress?.({ done, total });
   const out = [];
   for (const g of plan) {
+    const itemCategory = typeof category === 'function' ? category(g) : category;
+    const folder = CATEGORY_FOLDERS[itemCategory];
     const files: AssetFile[] = [];
     for (const f of g.files) {
       files.push(await toAssetFile(f.file, folder, f.variant));
       onProgress?.({ done: ++done, total });
     }
-    out.push({ name: g.name, category, folder, published: true, files });
+    out.push({ name: g.name, category: itemCategory, folder, published: true, files });
   }
   return out;
 }

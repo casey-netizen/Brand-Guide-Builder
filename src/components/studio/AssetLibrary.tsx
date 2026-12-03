@@ -59,18 +59,16 @@ export function AssetLibrary() {
           <UploadButton folder testId="upload-folder" onFiles={async (files) => setPlan(planUpload(files))}>
             Upload a folder
           </UploadButton>
-          <button className="btn" type="button" disabled title="Google Drive import arrives in Phase 3">
-            <Icon name="folder" /> Import from Drive
-          </button>
         </div>
       </header>
       <p className="callout" style={{ marginBottom: 24 }}>
         <Icon name="layers" />
         <span>
-          Each item is one design with all its color versions and formats. Pick a batch of files or a whole folder: the
-          color words in each name become versions, so <em>Wordmark Dark Teal Logo.svg</em> and <em>Wordmark White
-          Logo.png</em> become one Wordmark Logo with two versions. You’ll see the grouping before anything uploads. Vector files (SVG, EPS, AI, PDF) go in <em>Vector Files</em>, so the client’s Download all ZIP
-          mirrors your Drive. Import from Drive arrives in Phase 3.
+          Each item is one design with all its color versions and formats. The color words in each file name become
+          versions, so <em>Wordmark Dark Teal Logo.svg</em> and <em>Wordmark White Logo.png</em> become one Wordmark Logo
+          with two versions. Upload a client’s whole <em>Brand Assets</em> folder (from Google Drive in Finder) and each
+          item is sorted into a category by its subfolder. You’ll see and can change everything before it uploads. Vector
+          files (SVG, EPS, AI, PDF) go in <em>Vector Files</em>, so the client’s Download all ZIP mirrors your Drive.
         </span>
       </p>
 

@@ -2678,3 +2678,12 @@ a.stat:hover {
   background: var(--bg, #fff);
   border-bottom: 1px solid var(--line);
 }
+
+/* Upload review: an item's name and (when sorting a whole folder) its category side by side. */
+.upload-review__head:has(> .field + .field) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.upload-review__head:has(> .field + .field) > .field {
+  flex: 1 1 200px;
+}

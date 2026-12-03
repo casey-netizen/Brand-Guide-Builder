@@ -308,6 +308,42 @@ await step('U7. Tick several items and delete them together; their files leave s
   await until(async () => !(await server()).brands[0].data.brandAssets.some((a) => a.name === 'Sky Illustrations' || a.name === 'Northstar Wordmark'), 'not deleted online');
 });
 
+await step('U1d. A whole Brand Assets folder sorts itself into categories by its subfolders', async () => {
+  const { mkdirSync, writeFileSync: write, rmSync } = await import('node:fs');
+  const root = '/tmp/bgb-brand-assets/Brand Assets';
+  rmSync('/tmp/bgb-brand-assets', { recursive: true, force: true });
+  const png = readFileSync(join(DEMO, 'brand-mark-dark-indigo.png'));
+  const files = {
+    'Logos/Secondary Logos/Orbit Horizontal Logo.png': png,
+    'Logos/Secondary Logos/Vector Files/Orbit Horizontal Logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>',
+    'Icons/Orbit Star Icon.png': png,
+    'Patterns/Orbit Wave Pattern.png': png,
+  };
+  for (const [rel, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    write(join(root, rel), body);
+  }
+  await page.getByTestId('upload-folder-input').setInputFiles(root);
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Sort automatically' }).waitFor();
+  await page.screenshot({ path: '/tmp/review.png' });
+  const cats = await dialog.getByTestId('review-item-category').evaluateAll((els) => els.map((e) => e.value).sort().join('|'));
+  expect(cats === 'icons|patterns-textures|secondary-logos', `categories: ${cats}`);
+  await page.getByTestId('upload-confirm').click();
+  await page.getByText('Added 3 items (4 files).').waitFor();
+  await until(async () => {
+    const assets = (await server()).brands[0].data.brandAssets;
+    const find = (n) => assets.find((a) => a.name === n);
+    return (
+      find('Orbit Horizontal Logo')?.category === 'secondary-logos' &&
+      find('Orbit Horizontal Logo').files.some((f) => f.path === 'Logos/Secondary Logos/Vector Files/Orbit Horizontal Logo.svg') &&
+      find('Orbit Star Icon')?.category === 'icons' &&
+      find('Orbit Wave Pattern')?.category === 'patterns-textures'
+    );
+  }, 'sorted items not saved');
+  rmSync('/tmp/bgb-brand-assets', { recursive: true, force: true });
+});
+
 await step('P1. Publish a guide: the client opens it at the brand’s own link without signing in', async () => {
   await page.goto(`${BASE}/studio/brands/${B}/share`);
   const card = page.getByTestId('share-brand');

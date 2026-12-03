@@ -10,7 +10,7 @@ const require = createRequire(existsSync('/opt/npm-tools/node_modules') ? '/opt/
 const esbuild = require('esbuild');
 const out = join(here, '.build', 'naming.mjs');
 await esbuild.build({ entryPoints: [join(here, '../src/lib/naming.ts')], outfile: out, format: 'esm', bundle: true, logLevel: 'warning' });
-const { splitName, sharedStart } = await import(out);
+const { splitName, sharedStart, categoryFromPath } = await import(out);
 
 const batch = [
   ['Uptempo Entertainment Vertical Single Color Black Logo.png', 'Uptempo Entertainment Vertical Logo', 'Single Color Black'],
@@ -47,6 +47,31 @@ for (const [list, p] of [[batch, protect], [others, 0]]) {
     if (!ok) failed++;
     console.log(`  ${ok ? '✓' : '✗'} ${name} → ${got.item} · ${got.variant}`);
   }
+}
+// A whole Brand Assets folder sorts itself by its subfolders.
+const paths = [
+  ['Brand Assets/Logos/Primary Logos/Uptempo Logo White.png', 'primary-logos'],
+  ['Brand Assets/Logos/Primary Logos/Vector Files/Uptempo Logo White.svg', 'primary-logos'],
+  ['Brand Assets/Logos/Secondary Logos/Uptempo Horizontal Logo.png', 'secondary-logos'],
+  ['Brand Assets/Logos/Brand Marks/Uptempo Mark.png', 'brand-marks'],
+  ['Brand Assets/Logos/Uptempo Logo.png', 'primary-logos'],
+  ['Brand Assets/Icons/PNG/Music Icon.png', 'icons'],
+  ['Brand Assets/Patterns/Rhythm Pattern.png', 'patterns-textures'],
+  ['Brand Assets/Photography/Golden Hour.jpg', 'photography'],
+  ['Brand Assets/Fonts/Avenir.otf', 'typography'],
+  ['Brand Assets/Social Media/Post Template.png', 'social-media'],
+  ['Brand Assets/Business Cards/Front.pdf', 'print'],
+  ['Brand Assets/Illustrations/Flower 1.png', 'illustrations'],
+  ['Brand Assets/Misc/Something.png', null],
+  ['Brand Assets/Misc/Sparkle Icon.png', 'icons'],
+  ['Icons/Music Icon.png', 'icons'],
+  ['Uptempo Logo.png', 'primary-logos'],
+];
+for (const [path, want] of paths) {
+  const got = categoryFromPath(path);
+  const ok = got === want;
+  if (!ok) failed++;
+  console.log(`  ${ok ? '✓' : '✗'} ${path} → ${got}`);
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
