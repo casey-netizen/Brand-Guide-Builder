@@ -290,10 +290,13 @@ await step('16. Client guide reflects the draft (order, hidden section, theme)',
   expect((await client.locator('.canvas-section, .pane-head, .insp').count()) === 0, 'editor UI leaked into client page');
 });
 
-await step('16b. Client guide shows Brand Core (pillars, keywords, personality)', async () => {
+await step('16b. Client guide shows its own story with pillars, then Brand Core (keywords, personality)', async () => {
+  const story = client.locator('section[aria-label="Our Story"]');
+  await story.waitFor();
+  expect(/more than a DJ service/.test(await story.textContent()), 'Brand Guide story text missing');
   const core = client.locator('section[aria-label="Brand Core"]');
-  await core.waitFor();
-  const pillars = await core.locator('.g-pillar__title').allTextContents();
+  expect((await core.locator('.g-pillar__title').count()) === 0, 'pillars still in Brand Core');
+  const pillars = await story.locator('.g-pillar__title').allTextContents();
   expect(pillars.join('|') === 'Read every room|Easy to work with|Confident execution|Detail-driven|Always on time', `pillars: ${pillars.join('|')}`);
   const keywords = await core.locator('.g-statement__list li').allTextContents();
   expect(keywords.includes('Neon nights'), `keywords: ${keywords.join(', ')}`);

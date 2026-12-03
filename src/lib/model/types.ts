@@ -142,6 +142,7 @@ export const STRATEGY_GROUPS: Array<{ id: string; label: string; hint: string; f
 export const LIST_STRATEGY_FIELDS: StrategyField[] = ['personality', 'keywords'];
 
 export const STRATEGY_HINTS: Partial<Record<StrategyField, string>> = {
+  story: 'Used in the Bite Guide. The Brand Guide’s Our Story is written separately, in the Brand Guide editor.',
   audience: 'Who the brand serves. Tip: add subheadings like Demographics, Mindset and Needs, then show them as columns in the guide.',
   positioning: 'What the brand offers, for whom, and why it’s different.',
   keywords: 'Words that capture the feel. One per line.',

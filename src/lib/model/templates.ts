@@ -380,9 +380,11 @@ export function buildSection(
       break;
     case 'story':
       add('heading', { text: 'Where it all started', size: 'large' });
-      add('strategy', { field: 'story', showLabel: false }, true);
+      // The Brand Guide tells its own, client-facing story (the Bite Guide's Brand Story is separate).
+      add('text', { text: '', emphasis: 'body' }, true);
       add('strategy', { field: 'mission' });
       add('strategy', { field: 'vision' });
+      add('strategy', { field: 'pillars' }, true);
       break;
     case 'core':
       if (ctx.kind === 'bite') {
@@ -409,7 +411,6 @@ export function buildSection(
       add('strategy', { field: 'personality' });
       add('strategy', { field: 'person', showLabel: true }, true);
       add('strategy', { field: 'signature', showLabel: false }, true);
-      add('strategy', { field: 'pillars' }, true);
       break;
     case 'icons':
       add('heading', { text: PLAIN_HEADINGS.icons, size: 'large' });

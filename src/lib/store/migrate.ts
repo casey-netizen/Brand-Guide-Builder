@@ -246,6 +246,39 @@ export function migrateDatabase(input: Database): Database {
     // Both guides use the same side menu.
     for (const g of db.guides) if (g.kind === 'bite') g.theme = { ...g.theme, nav: 'sidebar' };
   });
+  once(db, 'brand-guide-own-story', () => {
+    // The Brand Guide's story becomes its own text (starting from the shared Brand Story, so nothing is lost),
+    // and Brand Pillars move from Brand Core to the end of Our Story.
+    for (const g of db.guides) {
+      if (g.kind === 'bite') continue;
+      const brand = db.brands.find((b) => b.id === g.brandId);
+      const sections = db.guideSections.filter((s) => s.guideId === g.id);
+      const story = sections.find((s) => s.type === 'story');
+      for (const b of db.contentBlocks) {
+        if (b.kind === 'strategy' && b.data.field === 'story' && sections.some((s) => s.id === b.sectionId)) {
+          const converted = b as unknown as { kind: string; data: unknown };
+          converted.kind = 'text';
+          converted.data = { text: brand?.strategy.story ?? '', emphasis: 'body' };
+        }
+      }
+      if (!story) continue;
+      const core = sections.filter((s) => s.type === 'core').map((s) => s.id);
+      const pillars = db.contentBlocks.filter((b) => b.kind === 'strategy' && b.data.field === 'pillars' && core.includes(b.sectionId));
+      if (!pillars.length || db.contentBlocks.some((b) => b.sectionId === story.id && b.kind === 'strategy' && b.data.field === 'pillars')) continue;
+      const last = Math.max(-1, ...db.contentBlocks.filter((b) => b.sectionId === story.id).map((b) => b.position));
+      pillars.forEach((b, i) => {
+        b.sectionId = story.id;
+        b.position = last + 1 + i;
+        b.fullWidth = true;
+      });
+      for (const id of core) {
+        db.contentBlocks
+          .filter((b) => b.sectionId === id)
+          .sort((a, b) => a.position - b.position)
+          .forEach((b, i) => (b.position = i));
+      }
+    }
+  });
   once(db, 'cover-brand-guide-label', () => {
     // The Brand Guide's opening page is labeled "Brand Guide" rather than "Welcome".
     const brandGuides = new Set(db.guides.filter((g) => g.kind !== 'bite').map((g) => g.id));

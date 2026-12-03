@@ -138,9 +138,18 @@ export function createSeedDatabase(): Database {
 
   section('sec_up_story', 'story', 'Our Story', 'two-column', {}, (s) => [
     makeBlock(s, 'heading', { text: 'Every great night has a rhythm', size: 'large' }),
-    { ...makeBlock(s, 'strategy', { field: 'story', showLabel: false }), fullWidth: true },
+    {
+      ...makeBlock(s, 'text', {
+        text:
+          '<p>Uptempo Entertainment is more than a DJ service. It’s an experience designed around one of the most important days in a couple’s life.</p>' +
+          '<p>Built from a genuine passion for music and entertainment, Uptempo turns what could feel stressful or uncertain into a smooth, fully handled night, so couples can relax and actually enjoy it.</p>',
+        emphasis: 'body',
+      }),
+      fullWidth: true,
+    },
     makeBlock(s, 'strategy', { field: 'mission' }),
     makeBlock(s, 'strategy', { field: 'vision' }),
+    { ...makeBlock(s, 'strategy', { field: 'pillars' }), fullWidth: true },
   ]);
 
   section('sec_up_core', 'core', 'Brand Core', 'two-column', {}, (s) => [
@@ -152,7 +161,6 @@ export function createSeedDatabase(): Database {
     makeBlock(s, 'strategy', { field: 'personality' }),
     { ...makeBlock(s, 'strategy', { field: 'person', showLabel: true }), fullWidth: true },
     { ...makeBlock(s, 'strategy', { field: 'signature', showLabel: false }), fullWidth: true },
-    { ...makeBlock(s, 'strategy', { field: 'pillars' }), fullWidth: true },
   ]);
 
   section('sec_up_logos', 'logos', 'Logo', 'single', {}, (s) => [
