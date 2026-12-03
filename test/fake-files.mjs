@@ -22,7 +22,15 @@ export function startFakeFiles({ port = 4413, supabaseUrl, supabaseKey }) {
       return { objects: [...objects].filter(([k]) => k.startsWith(prefix)).map(([key, o]) => ({ key, size: o.data.length })), truncated: false };
     },
   };
-  const env = { FILES, SUPABASE_URL: supabaseUrl, SUPABASE_KEY: supabaseKey };
+  // Stand-in for the site's own files: every page is the app's index.html.
+  const ASSETS = {
+    async fetch() {
+      return new Response('<!DOCTYPE html><html><head><title>Brand Guide Builder · Brand Storey Studio</title></head><body><div id="root"></div></body></html>', {
+        headers: { 'content-type': 'text/html' },
+      });
+    },
+  };
+  const env = { FILES, ASSETS, SUPABASE_URL: supabaseUrl, SUPABASE_KEY: supabaseKey };
   const server = createServer(async (req, res) => {
     const chunks = [];
     for await (const c of req) chunks.push(c);

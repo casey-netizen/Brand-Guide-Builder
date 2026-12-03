@@ -67,6 +67,7 @@ All writes go through `src/lib/store/actions.ts`, and all reads through `useData
 - **Passwords are optional.** When set, `/api/g/…` refuses the copy until the right password is entered; the device then gets a 30-day cookie. Changing or removing the password signs every device out.
 - **Shared font licences** are private files; a published guide lists the ones it may hand out, and `/f/…?g=<slug>/<kind>` serves only those, only while the link is on and unlocked.
 - **View counts** are a small counter per guide (`views.json`). The studio's "Open" button adds `?preview=1`, which isn't counted.
+- **Link previews** (iMessage, Slack, email): the worker runs first for every page (`run_worker_first` in `wrangler.jsonc`, skipping the app's own files) and adds `og:` tags to a published guide's page: "Brand Guide for <client> by <studio>". The Brand Guide's image is drawn in the browser at publish time from the same recipe as the brand card (`src/lib/brand-card.ts`) and stored as `p/<slug>/brand/preview.png`; the Bite Guide uses `public/studio-assets/bite-link-preview.jpg`.
 - Renaming a brand's link name moves its link: publish again at the new name; the old address stops working.
 
 ## Rendering

@@ -12,6 +12,7 @@ import { toClientBundle } from '../store/selectors';
 import type { GuideKind, ID } from '../model/types';
 import { call, errorOf } from './files';
 import { cloudEnabled } from './config';
+import { drawBrandPreview } from '../brand-card';
 
 export const PUBLISHING_AVAILABLE = cloudEnabled();
 export const PUBLISHING_OFF_REASON = 'Publishing needs the online version of the app (signed in).';
@@ -88,9 +89,25 @@ export async function publishGuide(full: BrandBundle, kind: GuideKind): Promise<
       'content-type': 'application/json',
       'x-guide-title': encodeURIComponent(`${full.brand.name} ${kind === 'bite' ? 'Bite Guide' : 'Brand Guide'}`),
       'x-shared-files': encodeURIComponent(JSON.stringify(sharedFiles(snapshot))),
+      // For the link preview: "Brand Guide for <client> by <studio>".
+      'x-client-name': encodeURIComponent(full.brand.name),
+      'x-studio-name': encodeURIComponent(full.studioName),
     },
   });
-  return ok(res, 'Publishing didn’t work. Try again.');
+  let status = await ok<PublishStatus>(res, 'Publishing didn’t work. Try again.');
+  // The Brand Guide's link preview is drawn like the brand card (the Bite Guide's is the studio's own image).
+  if (kind === 'brand') {
+    try {
+      const png = await drawBrandPreview(full);
+      if (png) {
+        const up = await call(api(full.brand.slug, kind, '/preview'), { method: 'POST', body: png, headers: { 'content-type': 'image/png' } });
+        if (up.ok) status = await up.json();
+      }
+    } catch {
+      /* the guide is published either way; only the preview image is missing */
+    }
+  }
+  return status;
 }
 
 async function post(slug: string, kind: GuideKind, action: string, body: unknown, fallback: string): Promise<PublishStatus> {

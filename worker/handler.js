@@ -16,7 +16,7 @@
 // belongs to; the database's own rules answer that, so this code holds no
 // secret keys.
 
-import { handlePublish, publishedFileAllowed } from './publish.js';
+import { handlePublish, publishedFileAllowed, publishedPage } from './publish.js';
 
 const MAX_BYTES = 95 * 1024 * 1024; // Cloudflare's free plan accepts uploads up to 100 MB.
 const KEY = /^s\/([0-9a-f-]{36})\/(public|private)\/[A-Za-z0-9_-]{10,}\/[^/]{1,200}$/;
@@ -136,6 +136,9 @@ export async function handle(request, env) {
     }
 
     if (path.startsWith('/api/')) return json({ error: 'Not found' }, 404);
+    // A published guide's page gets its link-preview title and image (see publish.js).
+    const guidePage = await publishedPage(request, env);
+    if (guidePage) return guidePage;
     return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
   } catch {
     return json({ error: 'Something went wrong storing that file. Try again.' }, 500);

@@ -327,6 +327,17 @@ await step('P1. Publish a guide: the client opens it at the brand’s own link w
   await client.goto(`${BASE}/uptempo-entertainment/bite`);
   await client.getByTestId('guide-unavailable').waitFor();
   await visitor.close();
+  // Link previews (iMessage, Slack, email) read the page's title and image before any app code runs.
+  const html = await (await fetch('http://localhost:4414/uptempo-entertainment')).text();
+  expect(/<meta property="og:title" content="Brand Guide for Uptempo[^"]* by Brand Storey Studio">/.test(html), `og title: ${html.slice(0, 400)}`);
+  const image = /og:image" content="([^"]+)"/.exec(html)?.[1] ?? '';
+  expect(image.includes('/api/g/uptempo-entertainment/brand/preview.png'), `og image: ${image}`);
+  const png = await fetch(`http://localhost:4414${new URL(image).pathname}`);
+  expect(png.status === 200 && png.headers.get('content-type') === 'image/png', `preview image: ${png.status}`);
+  (await import('node:fs')).writeFileSync('/tmp/og-brand.png', Buffer.from(await png.arrayBuffer()));
+  const unpublished = await (await fetch('http://localhost:4414/uptempo-entertainment/bite')).text();
+  expect(!unpublished.includes('og:title'), 'unpublished guide has a preview');
+  expect(!(await (await fetch('http://localhost:4414/studio')).text()).includes('og:title'), 'studio page has a preview');
 });
 
 await step('P2. Later edits stay private until you publish again; older versions can go live again', async () => {

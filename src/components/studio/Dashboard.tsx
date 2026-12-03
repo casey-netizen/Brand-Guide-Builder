@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Field, Loading, Modal } from '@/components/ui/primitives';
-import { assetUrl, isPreviewable, variantsOf } from '@/lib/assets';
+import { brandCardArt } from '@/lib/brand-card';
 import type { Database } from '@/lib/model/types';
 import { createBrand, slugTaken } from '@/lib/store/actions';
 import { getBrandBundle, type BrandBundle } from '@/lib/store/selectors';
 import { getLoadWarning, useDatabase } from '@/lib/store/store';
-import { formatRelative, inkFor, isDark, isValidSlug, slugify } from '@/lib/utils';
+import { formatRelative, inkFor, isValidSlug, slugify } from '@/lib/utils';
 
 export function Dashboard() {
   const db = useDatabase();
@@ -75,33 +75,24 @@ export function Dashboard() {
  * Then it shows the main color, the palette along the bottom, and the primary logo.
  */
 function BrandTile({ bundle }: { bundle: BrandBundle }) {
-  const { brand, colors, colorGroups, assets, sections } = bundle;
-  const guideGroups = colorGroups.filter((g) => !g.biteOnly);
-  const guideColors = colors.filter((c) => guideGroups.some((g) => g.id === c.groupId));
-  const branded = guideColors.length > 0;
-  const mainGroup = guideGroups.find((g) => g.isMain) ?? guideGroups.find((g) => guideColors.some((c) => c.groupId === g.id));
-  const main = guideColors.find((c) => c.groupId === mainGroup?.id) ?? guideColors[0];
-  const bg = branded ? main.hex : '#111111';
-  const dark = isDark(bg);
-  const logo =
-    assets.find((a) => a.category === 'primary-logos' && isPreviewable(a)) ??
-    assets.find((a) => a.id === brand.thumbnailAssetId && isPreviewable(a));
-  // The logo's main preview (chosen in Assets); otherwise the version that reads on the tile's background.
-  const variants = logo ? variantsOf(logo) : [];
-  const variant = logo ? (logo.coverVariant && variants.includes(logo.coverVariant) ? logo.coverVariant : pickVariant(variants, dark)) : undefined;
+  const { brand, sections } = bundle;
+  const art = brandCardArt(bundle);
+  const branded = art.branded;
+  const bg = art.background;
+  const logo = art.logo;
   return (
     <Link href={`/studio/brands/${brand.id}`} className="brand-tile" data-testid="brand-tile" data-branded={branded || undefined}>
       <div className="brand-tile__art" style={{ background: bg, color: inkFor(bg) }}>
         {branded && logo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={assetUrl(logo, variant)} alt="" />
+          <img src={art.logoUrl ?? ''} alt="" />
         ) : (
           <span className="brand-tile__monogram">{brand.name.slice(0, 1).toUpperCase()}</span>
         )}
-        {branded && guideColors.length > 1 ? (
+        {art.strip.length ? (
           <div className="brand-tile__strip" aria-hidden>
-            {guideColors.map((c) => (
-              <span key={c.id} style={{ background: c.hex }} />
+            {art.strip.map((hex, i) => (
+              <span key={i} style={{ background: hex }} />
             ))}
           </div>
         ) : null}
@@ -118,12 +109,6 @@ function BrandTile({ bundle }: { bundle: BrandBundle }) {
       </div>
     </Link>
   );
-}
-
-function pickVariant(variants: string[], onDark: boolean): string | undefined {
-  const light = variants.find((v) => /white|reversed|knockout|light/i.test(v));
-  const color = variants.find((v) => /full.?colou?r|colou?r/i.test(v));
-  return onDark ? (light ?? color ?? variants[0]) : (color ?? variants.find((v) => v !== light) ?? variants[0]);
 }
 
 function CreateBrandModal({ db, onClose }: { db: Database; onClose: () => void }) {

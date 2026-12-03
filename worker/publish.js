@@ -10,10 +10,15 @@
 //   POST /api/publish/<slug>/<kind>/live       { version }   make a saved version the one clients see
 //   POST /api/publish/<slug>/<kind>/password   { password }  set or change the password; null removes it
 //   POST /api/publish/<slug>/<kind>/active     { active }    turn the link off or back on
+//   POST /api/publish/<slug>/<kind>/preview    PNG           the Brand Guide's link-preview image
 //
 // Clients (no sign-in):
 //   GET  /api/g/<slug>/<kind>                  the live version, or 401 "password" if it has one
 //   POST /api/g/<slug>/<kind>/unlock           { password }  remembers this device for 30 days
+//   GET  /api/g/<slug>/<kind>/preview.png      the link-preview image
+//
+// The guide's page itself (/<slug>, /<slug>/bite) gets its link-preview title and image added
+// here (publishedPage), so iMessage, Slack and email show "Brand Guide for … by …".
 //
 // Stored in R2 under p/<slug>/<kind>/: meta.json (owner, versions, password hash), v/<n>.json
 // (one per publish, stored exactly as sent) and views.json. Supabase isn't involved in opening a
@@ -24,6 +29,62 @@ const KINDS = new Set(['brand', 'bite']);
 const MAX_SNAPSHOT = 20 * 1024 * 1024;
 const COOKIE_DAYS = 30;
 const HASH_ROUNDS = 10000;
+const MAX_PREVIEW = 3 * 1024 * 1024;
+/** First parts of an address the app uses itself (keep in step with src/lib/site.ts). */
+const RESERVED = new Set(['studio', 'b', 'api', 'f', 'assets', 'demo-assets', 'studio-assets', 'studio-fonts', 'favicon-ico', 'robots-txt']);
+const GUIDE_NAMES = { brand: 'Brand Guide', bite: 'Bite Guide' };
+const BITE_PREVIEW = '/studio-assets/bite-link-preview.jpg';
+
+const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** "Brand Guide for Uptempo Entertainment by Brand Storey Studio" */
+function previewTitle(kind, meta) {
+  const client = meta.client || '';
+  const studio = meta.studio || '';
+  return `${GUIDE_NAMES[kind]}${client ? ` for ${client}` : ''}${studio ? ` by ${studio}` : ''}`;
+}
+
+/**
+ * A published guide's page (/<slug> or /<slug>/bite): the app's page with the link-preview
+ * title and image added. Returns null for anything else, so the app handles it as usual.
+ */
+export async function publishedPage(request, env) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const url = new URL(request.url);
+  const m = url.pathname.match(/^\/([a-z0-9][a-z0-9-]*)(\/bite)?\/?$/);
+  if (!m || RESERVED.has(m[1]) || !env.ASSETS) return null;
+  const slug = m[1];
+  const kind = m[2] ? 'bite' : 'brand';
+  const meta = await readJson(env, `${base(slug, kind)}/meta.json`);
+  if (!meta || meta.active === false || !meta.live) return null;
+  const page = await env.ASSETS.fetch(new Request(new URL('/', url), { headers: request.headers }));
+  if (!page.ok) return null;
+  const title = escapeHtml(previewTitle(kind, meta));
+  const image =
+    kind === 'bite'
+      ? `${url.origin}${BITE_PREVIEW}`
+      : meta.previewImage
+        ? `${url.origin}/api/g/${slug}/${kind}/preview.png?v=${meta.previewImage}`
+        : '';
+  const tags = [
+    `<title>${title}</title>`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:title" content="${title}">`,
+    `<meta property="og:url" content="${escapeHtml(`${url.origin}${url.pathname}`)}">`,
+    meta.studio ? `<meta property="og:site_name" content="${escapeHtml(meta.studio)}">` : '',
+    image ? `<meta property="og:image" content="${escapeHtml(image)}">` : '',
+    image ? `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : '',
+    `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`,
+    `<meta name="twitter:title" content="${title}">`,
+    image ? `<meta name="twitter:image" content="${escapeHtml(image)}">` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const html = (await page.text()).replace(/<title>[\s\S]*?<\/title>/, tags);
+  return new Response(request.method === 'HEAD' ? null : html, {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
+  });
+}
 
 function json(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body), {
@@ -118,7 +179,17 @@ async function countView(env, slug, kind) {
 
 export async function handlePublish(request, env, path, studioFor) {
   // ---- Clients ----
-  let m = path.match(/^\/api\/g\/([^/]+)\/([^/]+)(\/unlock)?$/);
+  let m = path.match(/^\/api\/g\/([^/]+)\/([^/]+)\/preview\.png$/);
+  if (m) {
+    const [, slug, kind] = m;
+    if (!SLUG.test(slug) || !KINDS.has(kind)) return json({ error: 'not-found' }, 404);
+    const meta = await readJson(env, `${base(slug, kind)}/meta.json`);
+    const obj = meta && meta.active !== false ? await env.FILES.get(`${base(slug, kind)}/preview.png`) : null;
+    if (!obj) return new Response('Not found', { status: 404 });
+    return new Response(obj.body, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=300' } });
+  }
+
+  m = path.match(/^\/api\/g\/([^/]+)\/([^/]+)(\/unlock)?$/);
   if (m) {
     const [, slug, kind, unlock] = m;
     if (!SLUG.test(slug) || !KINDS.has(kind)) return json({ error: 'not-found' }, 404);
@@ -150,7 +221,7 @@ export async function handlePublish(request, env, path, studioFor) {
   }
 
   // ---- Studio ----
-  m = path.match(/^\/api\/publish\/([^/]+)\/([^/]+)(?:\/(v\/\d+|live|password|active))?$/);
+  m = path.match(/^\/api\/publish\/([^/]+)\/([^/]+)(?:\/(v\/\d+|live|password|active|preview))?$/);
   if (!m || !SLUG.test(m[1]) || !KINDS.has(m[2])) return json({ error: 'Not found' }, 404);
   const [, slug, kind, action = ''] = m;
   const sid = await studioFor(request, env);
@@ -204,6 +275,8 @@ export async function handlePublish(request, env, path, studioFor) {
     meta.versions.push({ n, publishedAt: new Date().toISOString() });
     meta.live = n;
     meta.title = decodeURIComponent(request.headers.get('x-guide-title') ?? '').slice(0, 200);
+    meta.client = decodeURIComponent(request.headers.get('x-client-name') ?? '').slice(0, 200);
+    meta.studio = decodeURIComponent(request.headers.get('x-studio-name') ?? '').slice(0, 200);
     // Only this studio's own private files can be shared through its guide.
     meta.sharedKeys = Array.isArray(shared) ? shared.filter((k) => typeof k === 'string' && k.startsWith(`s/${sid}/private/`)) : [];
     meta.sharedByVersion = { ...(meta.sharedByVersion ?? {}), [n]: meta.sharedKeys };
@@ -213,6 +286,12 @@ export async function handlePublish(request, env, path, studioFor) {
     if (!meta.versions.some((v) => v.n === n)) return json({ error: 'That version wasn’t found.' }, 404);
     meta.live = n;
     meta.sharedKeys = meta.sharedByVersion?.[n] ?? [];
+  } else if (action === 'preview') {
+    const size = Number(request.headers.get('content-length') ?? 'NaN');
+    if (!Number.isFinite(size) || size > MAX_PREVIEW) return json({ error: 'That preview image is too large.' }, 413);
+    if (request.headers.get('content-type') !== 'image/png') return json({ error: 'Preview images are PNG.' }, 400);
+    await env.FILES.put(`${base(slug, kind)}/preview.png`, request.body, { httpMetadata: { contentType: 'image/png' } });
+    meta.previewImage = Date.now();
   } else if (action === 'active') {
     const body = await request.json().catch(() => ({}));
     meta.active = !!body.active;
