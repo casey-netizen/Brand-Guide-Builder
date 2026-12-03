@@ -12,18 +12,8 @@
 import { imageSize, optimizePhoto, uploadBlob, guessType, storedUrl } from './cloud/files';
 import type { AssetCategory, AssetFile, PreviewBackground } from './model/types';
 import { createId } from './utils';
-
-const VARIANT_WORDS: [RegExp, string][] = [
-  [/\bfull[ -]?colou?r\b/i, 'Full Color'],
-  [/\b(one|1|single)[ -]?colou?r\b/i, 'One Color'],
-  [/\b(reversed?|knock[ -]?out)\b/i, 'Reversed'],
-  [/\bwhite\b/i, 'White'],
-  [/\bblack\b/i, 'Black'],
-  [/\b(mono(chrome)?)\b/i, 'Monochrome'],
-  [/\bgr[ae]yscale\b/i, 'Grayscale'],
-  [/\bdark\b/i, 'Dark'],
-  [/\blight\b/i, 'Light'],
-];
+import { sharedStart, splitName } from './naming';
+export { splitName } from './naming';
 
 const VECTOR = /\.(svg|eps|ai|pdf)$/i;
 
@@ -42,18 +32,49 @@ export const CATEGORY_FOLDERS: Record<AssetCategory, string> = {
   other: 'Other',
 };
 
-export function splitName(fileName: string): { item: string; variant: string } {
-  let base = fileName.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ');
-  let variant = 'Full Color';
-  for (const [re, label] of VARIANT_WORDS) {
-    if (re.test(base)) {
-      variant = label;
-      base = base.replace(re, ' ');
-      break;
-    }
+/** Planned upload: which files become which item, before anything is sent. */
+export interface PlannedItem {
+  key: string;
+  name: string;
+  files: { file: File; variant: string; relPath: string }[];
+}
+
+/** Group a batch of files (optionally picked as a folder) into items with versions. */
+export function planUpload(files: File[]): PlannedItem[] {
+  const named = files.filter((f) => !/^\./.test(f.name) && !/\.(ds_store|ini|db)$/i.test(f.name));
+  const protect = sharedStart(named.map((f) => f.name.replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ')));
+  const groups = new Map<string, PlannedItem>();
+  for (const file of named) {
+    const { item, variant } = splitName(file.name, protect);
+    const key = item.toLowerCase();
+    const relPath = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+    const g = groups.get(key) ?? { key, name: item, files: [] };
+    g.files.push({ file, variant, relPath });
+    groups.set(key, g);
   }
-  const item = base.replace(/\s+-\s*$/, '').replace(/\s{2,}/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '').trim();
-  return { item: item || fileName, variant };
+  return Array.from(groups.values());
+}
+
+/** Upload a reviewed plan. Returns new library items (pass to addAssets). */
+export async function uploadPlan(
+  plan: PlannedItem[],
+  category: AssetCategory,
+  onProgress?: (p: UploadProgress) => void,
+): Promise<{ name: string; category: AssetCategory; folder: string; published: boolean; files: AssetFile[] }[]> {
+  const folder = CATEGORY_FOLDERS[category];
+  const total = plan.reduce((n, g) => n + g.files.length, 0);
+  let done = 0;
+  onProgress?.({ done, total });
+  const out = [];
+  for (const g of plan) {
+    const files: AssetFile[] = [];
+    for (const f of g.files) {
+      files.push(await toAssetFile(f.file, folder, f.variant));
+      onProgress?.({ done: ++done, total });
+    }
+    out.push({ name: g.name, category, folder, published: true, files });
+  }
+  return out;
 }
 
 function backgroundFor(variant: string): PreviewBackground {
@@ -81,25 +102,6 @@ async function toAssetFile(file: File, folder: string, variant: string): Promise
 export interface UploadProgress {
   done: number;
   total: number;
-}
-
-/** Upload files and group them into new library items (not yet saved: pass to addAssets). */
-export async function uploadAsItems(
-  files: File[],
-  category: AssetCategory,
-  onProgress?: (p: UploadProgress) => void,
-): Promise<{ name: string; category: AssetCategory; folder: string; published: boolean; files: AssetFile[] }[]> {
-  const folder = CATEGORY_FOLDERS[category];
-  const groups = new Map<string, AssetFile[]>();
-  let done = 0;
-  onProgress?.({ done, total: files.length });
-  for (const file of files) {
-    const { item, variant } = splitName(file.name);
-    const af = await toAssetFile(file, folder, variant);
-    groups.set(item, [...(groups.get(item) ?? []), af]);
-    onProgress?.({ done: ++done, total: files.length });
-  }
-  return Array.from(groups, ([name, list]) => ({ name, category, folder, published: true, files: list }));
 }
 
 /** Upload more versions or formats of an existing item. */

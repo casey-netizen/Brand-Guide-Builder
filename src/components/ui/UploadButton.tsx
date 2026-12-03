@@ -19,6 +19,7 @@ export function UploadButton({
   onFiles,
   testId,
   disabled,
+  folder = false,
 }: {
   children: ReactNode;
   accept?: string;
@@ -29,6 +30,8 @@ export function UploadButton({
   onFiles: (files: File[], progress: (p: UploadProgress) => void) => Promise<string | void>;
   testId?: string;
   disabled?: boolean;
+  /** Pick a whole folder (and its subfolders) instead of single files. */
+  folder?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<UploadProgress | null>(null);
@@ -52,7 +55,8 @@ export function UploadButton({
         type="file"
         hidden
         accept={accept}
-        multiple={multiple}
+        multiple={multiple || folder}
+        {...(folder ? { webkitdirectory: '', directory: '' } : {})}
         data-testid={testId ? `${testId}-input` : undefined}
         onChange={async (e) => {
           const files: File[] = Array.from((e.target as HTMLInputElement).files ?? []);

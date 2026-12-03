@@ -152,22 +152,35 @@ await step('11. Deleting a brand removes its row online', async () => {
 const DEMO = join(here, '..', 'public/demo-assets/uptempo');
 const B = 'brd_uptempo_demo';
 
-await step('U1. Library upload: files sharing a name become one item with its color versions', async () => {
+await step('U1. Library upload: a batch named like your Drive files becomes items with color versions, reviewed first', async () => {
   await page.goto(`${BASE}/studio/brands/${B}/assets`);
-  await page.getByLabel('Category for uploaded files').selectOption('brand-marks');
+  const svg = readFileSync(join(DEMO, 'brand-mark-full-color.svg'));
+  const png = readFileSync(join(DEMO, 'brand-mark-white.png'));
   await page.getByTestId('upload-files-input').setInputFiles([
-    { name: 'Northstar Mark.svg', mimeType: 'image/svg+xml', buffer: readFileSync(join(DEMO, 'brand-mark-full-color.svg')) },
-    { name: 'Northstar Mark White.png', mimeType: 'image/png', buffer: readFileSync(join(DEMO, 'brand-mark-white.png')) },
+    { name: 'Northstar Studio Wordmark Dark Teal Logo.svg', mimeType: 'image/svg+xml', buffer: svg },
+    { name: 'Northstar Studio Wordmark Dark Teal Logo.png', mimeType: 'image/png', buffer: png },
+    { name: 'Northstar Studio Wordmark White Logo.png', mimeType: 'image/png', buffer: png },
+    { name: 'Northstar Studio Vertical Orange Logo.svg', mimeType: 'image/svg+xml', buffer: svg },
   ]);
-  await page.getByText('Added 1 item (2 files).').waitFor();
-  expect(files.objects.size === 2, `stored ${files.objects.size}`);
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('Review your upload').waitFor();
+  expect((await dialog.getByTestId('review-item').count()) === 2, `items: ${await dialog.getByTestId('review-item').count()}`);
+  expect((await dialog.getByTestId('upload-category').inputValue()) === 'primary-logos', 'category guess');
+  expect(files.objects.size === 0, 'uploaded before confirming');
+  await dialog.getByTestId('review-item').first().getByLabel('Item name').fill('Northstar Wordmark');
+  await dialog.getByTestId('upload-confirm').click();
+  await page.getByText('Added 2 items (4 files).').waitFor();
+  expect(files.objects.size === 4, `stored ${files.objects.size}`);
   const panel = page.getByLabel('Asset details');
-  expect((await panel.getByLabel('Name', { exact: true }).inputValue()) === 'Northstar Mark', 'item name');
+  expect((await panel.getByLabel('Name', { exact: true }).inputValue()) === 'Northstar Wordmark', 'item name');
+  await panel.locator('.variant-list').getByRole('button', { name: 'Dark Teal' }).waitFor();
   await panel.locator('.variant-list').getByRole('button', { name: 'White' }).waitFor();
-  await panel.getByText('Logos/Brand Marks/Vector Files/Northstar Mark.svg').waitFor({ state: 'attached' }).catch(() => {});
-  // The thumbnail loads from storage.
   await page.waitForFunction(() => [...document.querySelectorAll('.asset-detail img')].some((i) => i.complete && i.naturalWidth > 0 && i.src.includes('/f/s/')));
-  await until(async () => (await server()).brands[0].data.brandAssets.some((a) => a.name === 'Northstar Mark' && a.files.length === 2 && a.files[0].stored.kind === 'storage'), 'item not saved online');
+  await until(async () => (await server()).brands[0].data.brandAssets.some((a) => a.name === 'Northstar Wordmark' && a.files.length === 3 && a.files.some((f) => f.path === 'Logos/Primary Logos/Vector Files/Northstar Studio Wordmark Dark Teal Logo.svg')), 'item not saved online');
+  // "Cancel" uploads nothing.
+  await page.getByTestId('upload-files-input').setInputFiles([{ name: 'Spare.png', mimeType: 'image/png', buffer: png }]);
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  expect(files.objects.size === 4, 'cancel uploaded');
 });
 
 await step('U2. Stored files are served safely, and uploads need a sign-in', async () => {
@@ -182,11 +195,11 @@ await step('U2. Stored files are served safely, and uploads need a sign-in', asy
 
 await step('U3. Upload a version adds to the selected item', async () => {
   const panel = page.getByLabel('Asset details');
-  await page.getByTestId('upload-version-input').setInputFiles([{ name: 'Northstar Mark Black.png', mimeType: 'image/png', buffer: readFileSync(join(DEMO, 'brand-mark-dark-indigo.png')) }]);
-  await page.getByText('Added 1 file to Northstar Mark.').waitFor();
+  await page.getByTestId('upload-version-input').setInputFiles([{ name: 'Northstar Studio Wordmark Black Logo.png', mimeType: 'image/png', buffer: readFileSync(join(DEMO, 'brand-mark-dark-indigo.png')) }]);
+  await page.getByText('Added 1 file to Northstar Wordmark.').waitFor();
   await panel.locator('.variant-list').getByRole('button', { name: 'Black' }).waitFor();
-  expect(files.objects.size === 3, `stored ${files.objects.size}`);
-  await until(async () => (await server()).brands[0].data.brandAssets.some((a) => a.name === 'Northstar Mark' && a.files.length === 3), 'version not saved online');
+  expect(files.objects.size === 5, `stored ${files.objects.size}`);
+  await until(async () => (await server()).brands[0].data.brandAssets.some((a) => a.name === 'Northstar Wordmark' && a.files.length === 4), 'version not saved online');
 });
 
 await step('U4. Collage upload fills empty tiles; images stay off the client’s downloads but show on the page', async () => {
@@ -242,15 +255,15 @@ await step('U5. Font files and licence: client downloads only what the licence a
 
 await step('U6. Storage meter shows what’s stored', async () => {
   await page.goto(`${BASE}/studio/settings`);
-  await page.getByTestId('storage-meter').getByText(/of 10 GB free · 7 files/).waitFor();
+  await page.getByTestId('storage-meter').getByText(/of 10 GB free · 9 files/).waitFor();
 });
 
 await step('U7. Deleting an item removes its files from storage', async () => {
   await page.goto(`${BASE}/studio/brands/${B}/assets`);
-  await page.locator('[data-testid="asset-card"]', { hasText: 'Northstar Mark' }).click();
+  await page.locator('[data-testid="asset-card"]', { hasText: 'Northstar Wordmark' }).click();
   await page.getByTestId('delete-asset').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete item' }).click();
-  await until(async () => files.objects.size === 4, `files left: ${[...files.objects.keys()].map((k) => k.split('/').pop()).join(', ')}`);
+  await until(async () => files.objects.size === 5, `files left: ${[...files.objects.keys()].map((k) => k.split('/').pop()).join(', ')}`);
 });
 
 await step('12. Sign out returns to the sign-in screen and forgets the session', async () => {

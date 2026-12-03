@@ -4,8 +4,9 @@ import { AssetThumb } from '@/components/ui/AssetThumb';
 import { Icon } from '@/components/ui/Icon';
 import { ConfirmDialog, Field, Segmented, Switch } from '@/components/ui/primitives';
 import { UploadButton } from '@/components/ui/UploadButton';
-import { UPLOADS_AVAILABLE, deleteStored } from '@/lib/cloud/files';
-import { uploadAsItems, uploadVersions } from '@/lib/uploads';
+import { deleteStored } from '@/lib/cloud/files';
+import { planUpload, uploadPlan, uploadVersions, type PlannedItem } from '@/lib/uploads';
+import { UploadReview } from './UploadReview';
 import {
   assetsInTree,
   buildFolderTree,
@@ -33,7 +34,7 @@ export function AssetLibrary() {
   const visible = folder ? assets.filter((a) => a.folder === folder || a.folder.startsWith(`${folder}/`)) : assets;
   const selected = assets.find((a) => a.id === selectedId) ?? null;
   const hiddenCount = assets.filter((a) => !a.published).length;
-  const [uploadCategory, setUploadCategory] = useState<AssetCategory>('primary-logos');
+  const [plan, setPlan] = useState<PlannedItem[] | null>(null);
 
   return (
     <div className="page page--wide">
@@ -47,37 +48,11 @@ export function AssetLibrary() {
           </p>
         </div>
         <div className="row">
-          <label className="upload-as">
-            <span>Upload as</span>
-            <select
-              className="select"
-              value={uploadCategory}
-              onChange={(e) => setUploadCategory(e.target.value as AssetCategory)}
-              disabled={!UPLOADS_AVAILABLE}
-              aria-label="Category for uploaded files"
-            >
-              {ASSET_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {ASSET_CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <UploadButton
-            multiple
-            primary
-            testId="upload-files"
-            onFiles={async (files, progress) => {
-              const items = await uploadAsItems(files, uploadCategory, progress);
-              const ids = addAssets(bundle.brand.id, items);
-              if (ids[0]) {
-                setFolder('');
-                setSelectedId(ids[0]);
-              }
-              return `Added ${items.length} ${items.length === 1 ? 'item' : 'items'} (${files.length} ${files.length === 1 ? 'file' : 'files'}).`;
-            }}
-          >
+          <UploadButton multiple primary testId="upload-files" onFiles={async (files) => setPlan(planUpload(files))}>
             Upload files
+          </UploadButton>
+          <UploadButton folder testId="upload-folder" onFiles={async (files) => setPlan(planUpload(files))}>
+            Upload a folder
           </UploadButton>
           <button className="btn" type="button" disabled title="Google Drive import arrives in Phase 3">
             <Icon name="folder" /> Import from Drive
@@ -87,9 +62,9 @@ export function AssetLibrary() {
       <p className="callout" style={{ marginBottom: 24 }}>
         <Icon name="layers" />
         <span>
-          Each item is one design with all its color versions and formats. Files that share a name are grouped into one
-          item: <em>Logo.svg</em>, <em>Logo.png</em> and <em>Logo White.png</em> become one logo with a Full Color and a
-          White version. Vector files (SVG, EPS, AI, PDF) go in <em>Vector Files</em>, so the client’s Download all ZIP
+          Each item is one design with all its color versions and formats. Pick a batch of files or a whole folder: the
+          color words in each name become versions, so <em>Wordmark Dark Teal Logo.svg</em> and <em>Wordmark White
+          Logo.png</em> become one Wordmark Logo with two versions. You’ll see the grouping before anything uploads. Vector files (SVG, EPS, AI, PDF) go in <em>Vector Files</em>, so the client’s Download all ZIP
           mirrors your Drive. Import from Drive arrives in Phase 3.
         </span>
       </p>
@@ -141,6 +116,21 @@ export function AssetLibrary() {
         )}
         {selected ? <AssetDetail key={selected.id} asset={selected} usedIn={sectionsUsingAsset(bundle, selected.id).map((s) => s.title)} folders={allFolders(tree)} /> : null}
       </div>
+      {plan ? (
+        <UploadReview
+          plan={plan}
+          onClose={() => setPlan(null)}
+          onUpload={async (reviewed, category, progress) => {
+            const items = await uploadPlan(reviewed, category, progress);
+            const ids = addAssets(bundle.brand.id, items);
+            if (ids[0]) {
+              setFolder('');
+              setSelectedId(ids[0]);
+            }
+            return `Added ${items.length} ${items.length === 1 ? 'item' : 'items'} (${items.reduce((n, x) => n + x.files.length, 0)} files).`;
+          }}
+        />
+      ) : null}
     </div>
   );
 }
