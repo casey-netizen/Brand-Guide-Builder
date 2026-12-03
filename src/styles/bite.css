@@ -955,6 +955,15 @@
 .guide[data-kind='bite'] .g-table__note {
   max-width: 72ch;
 }
+/* Phones: the stacked table rows use the full width (the desktop column widths don't apply). */
+@container guide (max-width: 720px) {
+  .guide[data-kind='bite'] .g-table td,
+  .guide[data-kind='bite'] .g-table td:first-child,
+  .guide[data-kind='bite'] .g-table td:nth-child(2) {
+    width: 100%;
+    padding: 6px 0;
+  }
+}
 
 /* In a stacked section the note sits the same 16px under its block as everywhere else. */
 .g-stack > .g-why {
