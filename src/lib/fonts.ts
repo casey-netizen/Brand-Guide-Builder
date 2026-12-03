@@ -1,12 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
-import type { BrandTypeface } from './model/types';
+import type { BrandTypeface, StoredFileRef } from './model/types';
+import { storedFileUrl } from './cloud/files';
 
 /**
  * Fonts in the guide. Google Fonts load automatically by family name. Each
  * style (weight × italic) is requested on its own, so a style a family doesn't
  * have can't break the others, and we can tell which styles exist.
- * Commercial fonts need a web licence and self-hosted files (Phase 2 uploads).
+ * Uploaded font files (commercial fonts) are loaded with @font-face, unless
+ * "Show in guides" is turned off for that font.
  */
 
 export const ALL_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
@@ -133,4 +135,78 @@ export function fontStack(t: BrandTypeface | undefined, fallback = 'system-ui, s
 
 export function googleSpecimenUrl(family: string): string {
   return `https://fonts.google.com/specimen/${familyParam(family)}`;
+}
+
+/* ------------------------------ uploaded fonts ------------------------------ */
+
+const FONT_FORMATS: Record<string, string> = { woff2: 'woff2', woff: 'woff', otf: 'opentype', ttf: 'truetype' };
+const FORMAT_ORDER = ['woff2', 'woff', 'otf', 'ttf'];
+
+/** A file's weight and style, read from its name ("Sirie-SemiBoldItalic.otf" → 600 italic). */
+export function fontFileStyle(fileName: string): { weight: number | null; italic: boolean } {
+  const n = fileName.replace(/\.[a-z0-9]+$/i, '').toLowerCase().replace(/[\s_-]+/g, '');
+  const italic = /(italic|oblique)/.test(n);
+  const table: [RegExp, number][] = [
+    [/(thin|hairline)/, 100],
+    [/(extra|ultra)light/, 200],
+    [/light/, 300],
+    [/(semi|demi)bold/, 600],
+    [/(extra|ultra)bold|heavy/, 800],
+    [/black/, 900],
+    [/bold/, 700],
+    [/medium/, 500],
+    [/(regular|normal|book|roman)/, 400],
+  ];
+  const hit = table.find(([re]) => re.test(n));
+  return { weight: hit ? hit[1] : null, italic };
+}
+
+/** @font-face rules for a typeface's uploaded files (only web-usable formats). */
+export function uploadedFontFaces(t: BrandTypeface): string {
+  if (t.showInGuides === false || !t.family.trim()) return '';
+  const files = (t.fontFiles ?? []).filter((f) => FONT_FORMATS[ext(f.fileName)] && storedFileUrl(f));
+  if (!files.length) return '';
+  // Group by style, so each style lists its formats best-first.
+  const groups = new Map<string, { weight: number | null; italic: boolean; files: StoredFileRef[] }>();
+  for (const f of files) {
+    const s = fontFileStyle(f.fileName);
+    const key = `${s.weight}|${s.italic}`;
+    const g = groups.get(key) ?? { ...s, files: [] };
+    g.files.push(f);
+    groups.set(key, g);
+  }
+  const single = groups.size === 1;
+  const family = t.family.trim().replace(/["\\]/g, '');
+  return Array.from(groups.values())
+    .map((g) => {
+      const src = g.files
+        .sort((a, b) => FORMAT_ORDER.indexOf(ext(a.fileName)) - FORMAT_ORDER.indexOf(ext(b.fileName)))
+        .map((f) => `url("${storedFileUrl(f).replace(/"/g, '%22')}") format("${FONT_FORMATS[ext(f.fileName)]}")`)
+        .join(', ');
+      // One file with no weight in its name covers every weight.
+      const weight = g.weight ?? (single ? '100 900' : 400);
+      return `@font-face{font-family:"${family}";src:${src};font-weight:${weight};font-style:${g.italic ? 'italic' : 'normal'};font-display:swap;}`;
+    })
+    .join('\n');
+}
+
+function ext(fileName: string) {
+  return (/\.([a-z0-9]+)$/i.exec(fileName)?.[1] ?? '').toLowerCase();
+}
+
+/** Load uploaded font files (commercial fonts) so the guide shows them. */
+export function useUploadedFonts(typefaces: BrandTypeface[]) {
+  const css = typefaces
+    .filter((t) => t.source !== 'google')
+    .map(uploadedFontFaces)
+    .filter(Boolean)
+    .join('\n');
+  useEffect(() => {
+    if (!css) return;
+    const el = document.createElement('style');
+    el.dataset.brandFonts = '1';
+    el.textContent = css;
+    document.head.appendChild(el);
+    return () => el.remove();
+  }, [css]);
 }

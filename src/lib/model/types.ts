@@ -240,6 +240,8 @@ export interface BrandTypeface {
   licenseFile?: StoredFileRef | null;
   /** Let clients download the licence document too. */
   shareLicense?: boolean;
+  /** Show the guide in this font using the uploaded files (needs a web licence). On unless turned off. */
+  showInGuides?: boolean;
   sampleText: string;
   usage: string;
   position: number;

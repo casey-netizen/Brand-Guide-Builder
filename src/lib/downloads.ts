@@ -4,6 +4,13 @@ import { useToast } from '@/components/ui/primitives';
 import { fileUrl } from './assets';
 import type { BrandAsset } from './model/types';
 import { buildZip, saveBlob } from './zip';
+import { call } from './cloud/files';
+
+/** Studio-only files (e.g. font licences) need your sign-in; published guides carry their own ?g= pass. */
+function fetchFile(url: string) {
+  const studioOnly = url.startsWith('/f/') && url.includes('/private/');
+  return studioOnly && !url.includes('?g=') ? call(url, {}) : fetch(url);
+}
 
 /**
  * Builds a ZIP of assets in the browser, keeping the delivery folder structure:
@@ -33,7 +40,7 @@ export function useZipDownload() {
         const batch = files.slice(i, i + 6);
         const loaded = await Promise.all(
           batch.map(async (f) => {
-            const res = await fetch(f.url);
+            const res = await fetchFile(f.url);
             if (!res.ok) throw new Error(`Missing ${f.fileName}`);
             return { path: `${rootFolder}/${f.path}`, data: new Uint8Array(await res.arrayBuffer()) };
           }),

@@ -274,6 +274,10 @@ await step('U5. Font files and licence: client downloads only what the licence a
   await client.goto(`${BASE}/b/uptempo-entertainment`);
   await client.locator('.g-fonts').first().waitFor();
   expect((await client.getByTestId('fonts-download-all').count()) === 0, 'download offered before the licence allows it');
+  // The uploaded file shows the guide in that font, even before downloads are allowed.
+  const family = (await server()).brands[0].data.brandTypefaces[0].family;
+  const faces = await client.evaluate(() => [...document.querySelectorAll('style[data-brand-fonts]')].map((s) => s.textContent).join(''));
+  expect(faces.includes(`font-family:"${family}"`) && faces.includes('font-weight:700') && faces.includes('format("opentype")'), `font not loaded: ${faces}`);
   await card.getByRole('switch', { name: /allows clients to download/ }).click();
   await until(async () => (await server()).brands[0].data.brandTypefaces[0].filesDownloadable === true, 'switch not saved');
   await client.reload();

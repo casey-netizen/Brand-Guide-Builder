@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { assetUrl, isPreviewable } from '@/lib/assets';
-import { useGoogleFonts } from '@/lib/fonts';
+import { useGoogleFonts, useUploadedFonts } from '@/lib/fonts';
 import type { ContentBlock, GuideSection } from '@/lib/model/types';
 import type { BrandBundle } from '@/lib/store/selectors';
 import { cx, isDark } from '@/lib/utils';
@@ -178,6 +178,7 @@ export function GuideTheme({
   className?: string;
 }) {
   useGoogleFonts(bundle.typefaces);
+  useUploadedFonts(bundle.typefaces);
   const kind = bundle.guide.kind ?? 'brand';
   useEffect(() => {
     // Images load as they scroll into view. A moment after the guide opens, load the rest in the

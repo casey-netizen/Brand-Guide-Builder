@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { ConfirmDialog, Field, Switch } from '@/components/ui/primitives';
 import { RichTextEditor } from '@/components/ui/RichTextEditor';
-import { ALL_WEIGHTS, fontStack, googleSpecimenUrl, styleName, useGoogleFonts, useGoogleStyleAvailability, WEIGHT_NAMES } from '@/lib/fonts';
+import { ALL_WEIGHTS, fontStack, googleSpecimenUrl, styleName, useGoogleFonts, useGoogleStyleAvailability, useUploadedFonts, WEIGHT_NAMES } from '@/lib/fonts';
 import {
   LIST_STRATEGY_FIELDS,
   STRATEGY_GROUPS,
@@ -50,6 +50,7 @@ import { formatBytes } from '@/lib/utils';
 export function BrandData() {
   const { brand, colors, colorGroups, typefaces } = useWorkspaceBundle();
   useGoogleFonts(typefaces);
+  useUploadedFonts(typefaces);
   const biteGroups = colorGroups.filter((g) => g.biteOnly);
   const guideGroups = colorGroups.filter((g) => !g.biteOnly);
   const groupBlocks = (list: BrandColorGroup[]) =>
@@ -876,7 +877,7 @@ function FontFiles({ t }: { t: BrandTypeface }) {
           accept=".pdf,.txt,.md,.html,.doc,.docx,image/*"
           testId="upload-license"
           onFiles={async (picked) => {
-            const ref = await uploadRef(picked[0]);
+            const ref = await uploadRef(picked[0], { private: true });
             if (lic) void deleteStored(lic.stored);
             updateTypeface(t.id, { licenseFile: ref });
             return 'Licence uploaded.';
@@ -886,6 +887,16 @@ function FontFiles({ t }: { t: BrandTypeface }) {
         </UploadButton>
       </div>
       <div className="stack-sm" style={{ marginTop: 12 }}>
+        {files.length ? (
+          <>
+            <Switch
+              checked={t.showInGuides !== false}
+              onChange={(v) => updateTypeface(t.id, { showInGuides: v })}
+              label="Show the guide in this font"
+            />
+            <p className="field__hint">Uses the uploaded files on the guide pages and in the PDF. Check that the font’s licence covers web use.</p>
+          </>
+        ) : null}
         <Switch
           checked={t.filesDownloadable}
           onChange={(v) => updateTypeface(t.id, { filesDownloadable: v })}

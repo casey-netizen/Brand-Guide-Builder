@@ -177,7 +177,8 @@ export function toClientBundle(bundle: BrandBundle): BrandBundle {
   const typefaces = bundle.typefaces.map((t) => ({
     ...t,
     licenseNotes: '',
-    fontFiles: t.filesDownloadable ? t.fontFiles : [],
+    // Kept for showing the font in the guide (downloads still need filesDownloadable).
+    fontFiles: t.filesDownloadable || t.showInGuides !== false ? t.fontFiles : [],
     licenseFile: t.filesDownloadable && t.shareLicense ? t.licenseFile : null,
   }));
   return { ...bundle, assets, pageImages, typefaces, sections, blocksBySection };
