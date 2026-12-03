@@ -246,6 +246,11 @@ export function migrateDatabase(input: Database): Database {
     // Both guides use the same side menu.
     for (const g of db.guides) if (g.kind === 'bite') g.theme = { ...g.theme, nav: 'sidebar' };
   });
+  once(db, 'cover-brand-guide-label', () => {
+    // The Brand Guide's opening page is labeled "Brand Guide" rather than "Welcome".
+    const brandGuides = new Set(db.guides.filter((g) => g.kind !== 'bite').map((g) => g.id));
+    for (const s of db.guideSections) if (s.type === 'cover' && brandGuides.has(s.guideId) && s.title === 'Welcome') s.title = 'Brand Guide';
+  });
   return db;
 }
 

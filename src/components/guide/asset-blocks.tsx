@@ -55,18 +55,49 @@ function zipRoot(bundle: BrandBundle) {
   return safeFileName(`${bundle.brand.name} Brand Assets`);
 }
 
-/** Color-version picker shared by logos and icons. */
-function VariantPicker({ variants, value, onChange, label }: { variants: string[]; value: string; onChange: (v: string) => void; label: string }) {
-  if (variants.length < 2) return null;
+/** Color-version dropdown shared by logos and icons. */
+function VariantPicker({
+  variants,
+  value,
+  onChange,
+  label,
+  extra,
+}: {
+  variants: string[];
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+  /** An option before the versions (e.g. "Main colors" for icons). */
+  extra?: { value: string; label: string };
+}) {
+  if (variants.length + (extra ? 1 : 0) < 2) return null;
   return (
-    <div className="g-variants" role="group" aria-label={label}>
-      {variants.map((v) => (
-        <button key={v} type="button" className="g-variant" aria-pressed={v === value} onClick={() => onChange(v)}>
-          {v}
-        </button>
-      ))}
-    </div>
+    <label className="g-variant-select">
+      <span className="g-variant-select__label">Color</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} data-testid="variant-select">
+        {extra ? <option value={extra.value}>{extra.label}</option> : null}
+        {variants.map((v) => (
+          <option key={v} value={v}>
+            {v}
+          </option>
+        ))}
+      </select>
+    </label>
   );
+}
+
+/** The version an item shows first: the one chosen as its main preview in Assets. */
+function mainVariant(asset: BrandAsset, variants = variantsOf(asset)): string {
+  return asset.coverVariant && variants.includes(asset.coverVariant) ? asset.coverVariant : (variants[0] ?? '');
+}
+
+/** "Uptempo Entertainment Dude Asset" → "Dude" on icon tiles (full name stays in the tooltip). */
+function shortIconName(name: string, brand: string): string {
+  const short = name
+    .replace(new RegExp(`^${brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+`, 'i'), '')
+    .replace(/\s*\b(icon|asset)s?$/i, '')
+    .trim();
+  return short || name;
 }
 
 /* --------------------------------- Image --------------------------------- */
@@ -91,8 +122,8 @@ export function ImageBlock({ block, bundle, mode }: BlockProps<'image'>) {
 
 function LogoCard({ asset, bundle, mode, showDownloads }: { asset: BrandAsset; bundle: BrandBundle; mode: RenderMode; showDownloads: boolean }) {
   const variants = variantsOf(asset);
-  const [variant, setVariant] = useState(variants[0] ?? '');
-  const current = variants.includes(variant) ? variant : variants[0];
+  const [variant, setVariant] = useState(() => mainVariant(asset, variants));
+  const current = variants.includes(variant) ? variant : mainVariant(asset, variants);
   const file = previewFile(asset, current);
   const files = filesForVariant(asset, current);
   const zip = useZipDownload();
@@ -157,14 +188,16 @@ export function IconsBlock({ block, bundle, mode }: BlockProps<'icons'>) {
       ? bundle.assets.filter((a) => a.category === 'icons' && isPreviewable(a))
       : block.data.assetIds.map((id) => bundle.assets.find((a) => a.id === id)).filter((a): a is BrandAsset => !!a && isPreviewable(a));
   const variants = useMemo(() => Array.from(new Set(icons.flatMap(variantsOf))), [icons]);
-  const [variant, setVariant] = useState(variants[0] ?? '');
-  const current = variants.includes(variant) ? variant : variants[0];
+  // "Main colors": each icon shows the version chosen as its main preview.
+  const MAIN = '\u0000main';
+  const [variant, setVariant] = useState(MAIN);
+  const current = variants.includes(variant) ? variant : MAIN;
   const zip = useZipDownload();
   if (!icons.length) return <Placeholder mode={mode}>Add assets to the Icons category to show them here</Placeholder>;
   return (
     <div className="g-icons">
       <div className="g-icons__bar">
-        <VariantPicker variants={variants} value={current} onChange={setVariant} label="Icon color" />
+        <VariantPicker variants={variants} value={current} onChange={setVariant} label="Icon color" extra={{ value: MAIN, label: 'Main colors' }} />
         {block.data.showDownloads ? (
           <button
             type="button"
@@ -179,7 +212,8 @@ export function IconsBlock({ block, bundle, mode }: BlockProps<'icons'>) {
       </div>
       <div className="g-icons__grid">
         {icons.map((a) => {
-          const file = previewFile(a, current)!;
+          const own = variantsOf(a);
+          const file = previewFile(a, current !== MAIN && own.includes(current) ? current : mainVariant(a, own))!;
           const files = filesForVariant(a, file.variant);
           return (
             <figure key={a.id} className="g-icon g-relative" data-testid="icon-tile">
@@ -189,7 +223,9 @@ export function IconsBlock({ block, bundle, mode }: BlockProps<'icons'>) {
                 <img src={fileUrl(file)} alt={a.name} loading="lazy" />
               </div>
               <figcaption>
-                <span className="g-icon__name">{a.name.replace(/\s*icon$/i, '')}</span>
+                <span className="g-icon__name" title={a.name}>
+                  {shortIconName(a.name, bundle.brand.name)}
+                </span>
                 {block.data.showDownloads ? (
                   <span className="g-icon__links">
                     {files.map((f) => (

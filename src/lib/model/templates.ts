@@ -33,7 +33,7 @@ export const SECTION_TYPE_INFO: Record<SectionType, SectionTypeInfo> = {
   cover: {
     label: 'Cover',
     description: 'Logo, brand name and an opening line.',
-    defaultTitle: 'Welcome',
+    defaultTitle: 'Brand Guide',
     defaultLayout: 'full',
   },
   story: {

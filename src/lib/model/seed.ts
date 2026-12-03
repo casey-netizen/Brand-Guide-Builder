@@ -125,7 +125,7 @@ export function createSeedDatabase(): Database {
     build(id).forEach((b, i) => blocks.push({ ...b, position: i }));
   };
 
-  section('sec_up_cover', 'cover', 'Welcome', 'full',
+  section('sec_up_cover', 'cover', 'Brand Guide', 'full',
     { background: { kind: 'color', colorId: C.indigo }, spacing: 'spacious', align: 'center' },
     (s) => [
       makeBlock(s, 'image', { assetId: A.logoPrimary, variant: 'Reversed', fit: 'contain' }),

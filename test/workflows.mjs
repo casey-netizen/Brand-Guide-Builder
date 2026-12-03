@@ -96,7 +96,7 @@ await step('9. Move buttons reorder sections (keyboard-accessible path)', async 
   await page.getByRole('button', { name: 'More actions for Testimonials' }).click();
   await page.getByRole('menuitem', { name: 'Move down' }).click();
   const t = await titles();
-  expect(t[1] === 'Testimonials' && t[0] === 'Welcome', `order is ${t.slice(0, 3).join(', ')}`);
+  expect(t[1] === 'Testimonials' && t[0] === 'Brand Guide', `order is ${t.slice(0, 3).join(', ')}`);
 });
 
 await step('10. Duplicate and delete a section', async () => {
@@ -333,7 +333,7 @@ await step('16d. Welcome section shows the last saved date', async () => {
   const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   expect(text === `Last updated on ${today}`, `last updated: ${text}`);
   const inCover = await line.evaluate((el) => el.closest('section')?.getAttribute('aria-label'));
-  expect(inCover === 'Welcome', `shown in: ${inCover}`);
+  expect(inCover === 'Brand Guide', `shown in: ${inCover}`);
 });
 
 await step('16e. Logo rules, color pairings and type hierarchy render from brand data', async () => {
@@ -406,7 +406,7 @@ await step('18. Copy a HEX value to the clipboard', async () => {
 
 await step('19. Logo card: switch color version and download its PNG', async () => {
   const card = client.locator('[data-testid="logo-card"]', { hasText: 'Primary Logo' });
-  await card.getByRole('button', { name: 'Reversed' }).click();
+  await card.getByTestId('variant-select').selectOption('Reversed');
   const src = await card.locator('img').getAttribute('src');
   expect(src.includes('primary-logo-reversed'), `preview is ${src}`);
   const [dl] = await Promise.all([client.waitForEvent('download'), card.locator('a[download$=".png"]').click()]);
