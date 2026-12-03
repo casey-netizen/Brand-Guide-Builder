@@ -95,6 +95,7 @@ export const STRATEGY_TEXT_FIELDS = [
   // Brand core
   'audience',
   'positioning',
+  'valueProp',
   'keywords',
   'personality',
   'person',
@@ -114,6 +115,7 @@ export const STRATEGY_LABELS: Record<StrategyField, string> = {
   messaging: 'Key messaging',
   audience: 'Audience & ideal customer',
   positioning: 'Positioning',
+  valueProp: 'Value proposition',
   keywords: 'Keywords & vibes',
   personality: 'Brand personality',
   voice: 'Voice & tone',
@@ -134,7 +136,7 @@ export const STRATEGY_GROUPS: Array<{ id: string; label: string; hint: string; f
     id: 'core',
     label: 'Brand Core',
     hint: 'Who the brand is for, how it’s positioned, and how it sounds.',
-    fields: ['positioning', 'audience', 'voice', 'signature', 'keywords', 'personality', 'person', 'pillars'],
+    fields: ['positioning', 'valueProp', 'audience', 'voice', 'signature', 'keywords', 'personality', 'person', 'pillars'],
   },
 ];
 
@@ -144,7 +146,8 @@ export const LIST_STRATEGY_FIELDS: StrategyField[] = ['personality', 'keywords']
 export const STRATEGY_HINTS: Partial<Record<StrategyField, string>> = {
   story: 'Used in the Bite Guide. The Brand Guide’s Our Story is written separately, in the Brand Guide editor.',
   audience: 'Who the brand serves. Tip: add subheadings like Demographics, Mindset and Needs, then show them as columns in the guide.',
-  positioning: 'What the brand offers, for whom, and why it’s different.',
+  positioning: 'Where the brand stands: what it offers, for whom, and how it’s different. Internal and strategic.',
+  valueProp: 'The promise to the client, in one or two short lines they’d want to hear. Shown under Positioning in the Brand Guide.',
   keywords: 'Words that capture the feel. One per line.',
   personality: 'If the brand were a person. One trait per line.',
   voice: 'How the brand sounds, and how the tone shifts by situation.',

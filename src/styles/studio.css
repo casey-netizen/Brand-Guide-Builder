@@ -2450,3 +2450,6 @@ a.stat:hover {
   margin-right: 4px;
   vertical-align: -1px;
 }
+.brand-tile__art {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}

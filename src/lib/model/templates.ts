@@ -405,6 +405,7 @@ export function buildSection(
       }
       add('heading', { text: PLAIN_HEADINGS.core, size: 'large' });
       add('strategy', { field: 'positioning' }, true);
+      add('strategy', { field: 'valueProp' }, true);
       add('strategy', { field: 'audience' }, true);
       add('strategy', { field: 'voice' }, true);
       add('strategy', { field: 'keywords' });

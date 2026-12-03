@@ -86,8 +86,9 @@ export function BrandData() {
           <header className="data-part" id="brand-bite">
             <h2 className="display display--xl">Brand Bite</h2>
             <p className="muted">
-              The strategy from the Bite Guide. Brand Story and Brand Core also open the Brand Guide, in its “Your Brand Bite”
-              chapter. Marketing and sales pages are written in the Bite Guide editor.
+              The strategy from the Bite Guide. Brand Core (with mission, vision and pillars) also appears in the Brand Guide;
+              the Brand Guide’s Our Story is written separately in its editor. Marketing and sales pages are written in the
+              Bite Guide editor.
             </p>
           </header>
 

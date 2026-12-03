@@ -279,6 +279,22 @@ export function migrateDatabase(input: Database): Database {
       }
     }
   });
+  once(db, 'value-proposition', () => {
+    // Brand Guide Brand Core: a Value proposition statement right under Positioning.
+    for (const g of db.guides) {
+      if (g.kind === 'bite') continue;
+      for (const sec of db.guideSections.filter((s) => s.guideId === g.id && s.type === 'core')) {
+        const blocks = db.contentBlocks.filter((b) => b.sectionId === sec.id).sort((a, b) => a.position - b.position);
+        if (blocks.some((b) => b.kind === 'strategy' && b.data.field === 'valueProp')) continue;
+        const at = blocks.findIndex((b) => b.kind === 'strategy' && b.data.field === 'positioning');
+        if (at < 0) continue;
+        const block = { ...makeBlock(sec.id, 'strategy', { field: 'valueProp', showLabel: true }), fullWidth: true } as ContentBlock;
+        blocks.splice(at + 1, 0, block);
+        db.contentBlocks.push(block);
+        blocks.forEach((b, i) => (b.position = i));
+      }
+    }
+  });
   once(db, 'cover-brand-guide-label', () => {
     // The Brand Guide's opening page is labeled "Brand Guide" rather than "Welcome".
     const brandGuides = new Set(db.guides.filter((g) => g.kind !== 'bite').map((g) => g.id));

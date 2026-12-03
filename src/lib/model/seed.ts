@@ -155,6 +155,7 @@ export function createSeedDatabase(): Database {
   section('sec_up_core', 'core', 'Brand Core', 'two-column', {}, (s) => [
     makeBlock(s, 'heading', { text: 'Who we’re for, and how we sound', size: 'large' }),
     { ...makeBlock(s, 'strategy', { field: 'positioning' }), fullWidth: true },
+    { ...makeBlock(s, 'strategy', { field: 'valueProp' }), fullWidth: true },
     { ...makeBlock(s, 'strategy', { field: 'audience', columns: true }), fullWidth: true },
     { ...makeBlock(s, 'strategy', { field: 'voice' }), fullWidth: true },
     makeBlock(s, 'strategy', { field: 'keywords' }),

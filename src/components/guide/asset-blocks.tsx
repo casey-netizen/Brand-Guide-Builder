@@ -27,7 +27,8 @@ interface BlockProps<K extends ContentBlock['kind']> {
   mode: RenderMode;
 }
 
-const PHOTO = new Set(['photography', 'social-media', 'print', 'packaging', 'patterns-textures', 'illustrations']);
+// Photos fill their thumbnail; artwork (logos, icons, illustrations) is always shown whole.
+const PHOTO = new Set(['photography', 'social-media', 'print', 'packaging', 'patterns-textures']);
 
 function Placeholder({ mode, children }: { mode: RenderMode; children: ReactNode }) {
   return mode === 'canvas' ? <div className="g-placeholder">{children}</div> : null;
