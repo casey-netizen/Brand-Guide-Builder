@@ -522,11 +522,11 @@ await step('25c. Uptempo Bite Guide: every page from the PDF renders, Brand Core
   expect((await client.locator('.g-whys dt').count()) >= 5, 'Whys page missing topics');
 });
 
-await step('25d2. PDF: Brand Guide prints portrait without downloads; Bite Guide prints landscape', async () => {
+await step('25d2. PDF: Brand Guide prints without downloads; both guides landscape by default', async () => {
   await client.goto(`${BASE}/b/uptempo-entertainment`);
   await client.locator('section[aria-label="Brand Guide"]').waitFor();
   const brandCss = await client.locator('style[media="print"]').last().textContent();
-  expect(brandCss.includes('size: 8.5in 11in'), 'brand guide not portrait');
+  expect(brandCss.includes('size: 11in 8.5in'), 'brand guide not landscape by default');
   await client.emulateMedia({ media: 'print' });
   const shown = await client.evaluate(() => ({
     downloads: [...document.querySelectorAll('.g-section[data-type="assets"]')].some((el) => getComputedStyle(el).display !== 'none'),

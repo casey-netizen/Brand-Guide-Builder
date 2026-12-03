@@ -270,6 +270,17 @@ export function SectionInspector({ section, bundle }: { section: GuideSection; b
         </div>
       </div>
 
+      {section.type !== 'cover' && section.type !== 'biteCover' ? (
+        <div className="insp-group">
+          <Switch
+            checked={!!section.printWithPrevious}
+            onChange={(printWithPrevious) => updateSection(section.id, { printWithPrevious })}
+            label="PDF: keep on the previous page"
+          />
+          <p className="field__hint">Starts right after the section before it instead of on a new page, so short sections can share a page.</p>
+        </div>
+      ) : null}
+
       <div className="insp-group">
         <div className="insp-group__head">
           <span className="field__label">Blocks</span>
@@ -429,6 +440,23 @@ export function ThemeInspector({ bundle }: { bundle: BrandBundle }) {
           Defaults for every section. Auto picks black or white for contrast. A color that’s hard to read on a section’s
           background falls back to Auto there; sections can still set their own.
         </p>
+      </div>
+      <div className="insp-group">
+        <span className="pane-head__title">PDF</span>
+        <div className="field">
+          <span className="field__label">Page orientation</span>
+          <Segmented
+            label="Page orientation"
+            block
+            value={t.printOrientation ?? 'landscape'}
+            onChange={(printOrientation) => updateTheme(guide.id, { printOrientation })}
+            options={[
+              { value: 'landscape', label: 'Landscape' },
+              { value: 'portrait', label: 'Portrait' },
+            ]}
+          />
+        </div>
+        <p className="field__hint">Letter size. To fit more on a page, switch on “PDF: keep on the previous page” in a short section’s settings.</p>
       </div>
       <div className="insp-group">
         <span className="pane-head__title">Explanations</span>

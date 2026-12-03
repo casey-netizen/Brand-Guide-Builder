@@ -1647,3 +1647,17 @@
 @container guide (min-width: 761px) {
   .b-closing .b-script { font-size: 5.6cqi; }
 }
+
+/* Print: every Bite Guide page lines up with the vertical rule, the same distance in as the
+   collage pages' text (no centered column with a wide gap on the left). */
+@media print {
+  .guide[data-kind='bite'] .g-section:not([data-collage='true'], [data-type='biteCover'], [data-type='intro'], [data-type='closing'], [data-type='testimonials']) {
+    padding-left: 0.6in;
+    padding-right: 0.6in;
+  }
+  .guide[data-kind='bite'] .g-section:not([data-collage='true'], [data-type='biteCover'], [data-type='intro'], [data-type='closing'], [data-type='testimonials']) .g-section__inner {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}

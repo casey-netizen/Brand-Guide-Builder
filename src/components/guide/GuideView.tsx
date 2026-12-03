@@ -149,6 +149,7 @@ export function SectionView({
       data-spacing={section.style.spacing}
       data-align={section.style.align}
       data-has-bg={bg.kind !== 'none'}
+      data-print-with-previous={section.printWithPrevious && section.type !== 'cover' && section.type !== 'biteCover' ? 'true' : undefined}
       aria-label={section.title}
       style={sectionVars(section, bundle)}
     >
@@ -196,7 +197,7 @@ export function GuideTheme({
     document.head.appendChild(link);
   }, [kind]);
   return (
-    <div className={cx('guide', className)} data-mode={mode} data-kind={kind} style={guideVars(bundle)}>
+    <div className={cx('guide', className)} data-mode={mode} data-kind={kind} data-orient={printOrientation(bundle)} style={guideVars(bundle)}>
       {children}
     </div>
   );
@@ -278,25 +279,35 @@ function useActiveSection(ids: string[]) {
  */
 function PrintPages({ bundle, sections }: { bundle: BrandBundle; sections: GuideSection[] }) {
   const font = bundle.guide.kind === 'bite' ? BITE_THEME.bodyFont : String(guideVars(bundle)['--g-body-font'] ?? 'sans-serif');
-  // Bite Guides print landscape (like a presentation); Brand Guides print portrait (like a document).
-  const size = bundle.guide.kind === 'bite' ? '11in 8.5in' : '8.5in 11in';
+  const size = printOrientation(bundle) === 'portrait' ? '8.5in 11in' : '11in 8.5in';
   const css = (text: string) => JSON.stringify(text).replace(/</g, '\\3C ');
-  const rules = sections.map((s, i) => {
+  const isCover = (s: GuideSection) => s.type === 'cover' || s.type === 'biteCover';
+
+  // Sections set to "keep on the previous page" share that page (and its footer label).
+  const groups: GuideSection[][] = [];
+  sections.forEach((s, i) => {
+    const prev = sections[i - 1];
+    if (i > 0 && s.printWithPrevious && !isCover(s) && prev && !isCover(prev)) groups[groups.length - 1].push(s);
+    else groups.push([s]);
+  });
+
+  const rules = groups.flatMap((group, i) => {
+    const first = group[0];
     const name = `p${i}`;
-    const bg = sectionBackground(s, bundle);
+    const bg = sectionBackground(first, bundle);
     const ink = isDark(bg) ? 'rgba(255,255,255,0.72)' : 'rgba(22,19,61,0.6)';
-    const cover = s.type === 'cover' || s.type === 'biteCover';
     // Pages whose artwork runs to the top edge keep only the footer margin. Every other page gets a
     // top margin too, so content continued onto a second page doesn't touch the edge.
-    const topEdge = ['competitors', 'direction', 'contents', 'intro', 'closing'].includes(s.type);
+    const topEdge = ['competitors', 'direction', 'contents', 'intro', 'closing'].includes(first.type);
     const margin = topEdge ? '0 0 0.45in 0' : '0.4in 0 0.45in 0';
     const box = (text: string) => `content: ${text}; font-family: ${font}; font-size: 8pt; color: ${ink}; padding: 0 0.5in;`;
+    const label = group.map((s) => sectionLabel(s, bundle)).join(' & ');
     return [
-      `#${sectionAnchor(s)} { page: ${name}; }`,
-      cover
+      ...group.map((s) => `#${sectionAnchor(s)} { page: ${name}; }`),
+      isCover(first)
         ? `@page ${name} { size: ${size}; margin: 0; background: ${bg}; }`
-        : `@page ${name} { size: ${size}; margin: ${margin}; background: ${bg}; @bottom-left { ${box(css(`${bundle.brand.name}  ·  ${sectionLabel(s, bundle)}`))} } @bottom-right { ${box('counter(page)')} } }`,
-    ].join('\n');
+        : `@page ${name} { size: ${size}; margin: ${margin}; background: ${bg}; @bottom-left { ${box(css(`${bundle.brand.name}  ·  ${label}`))} } @bottom-right { ${box('counter(page)')} } }`,
+    ];
   });
   rules.unshift(`@page { size: ${size}; }`);
   rules.push(
@@ -304,6 +315,11 @@ function PrintPages({ bundle, sections }: { bundle: BrandBundle; sections: Guide
     `@page whys { size: ${size}; margin: 0.4in 0 0.45in 0; @bottom-left { content: ${css(`${bundle.brand.name}  ·  The Whys`)}; font-family: ${font}; font-size: 8pt; color: rgba(22,19,61,0.6); padding: 0 0.5in; } @bottom-right { content: counter(page); font-family: ${font}; font-size: 8pt; color: rgba(22,19,61,0.6); padding: 0 0.5in; } }`,
   );
   return <style media="print">{rules.join('\n')}</style>;
+}
+
+/** PDF orientation: the guide's setting, landscape unless set to portrait. */
+export function printOrientation(bundle: BrandBundle): 'landscape' | 'portrait' {
+  return bundle.guide.theme.printOrientation === 'portrait' ? 'portrait' : 'landscape';
 }
 
 function WhysPage({ bundle }: { bundle: BrandBundle }) {

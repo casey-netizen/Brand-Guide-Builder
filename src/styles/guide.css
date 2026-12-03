@@ -2345,20 +2345,21 @@
    Print / PDF additions (see bite.css for the shared print setup).
    ========================================================================== */
 @media print {
-  /* Brand Guides print portrait (8.5 × 11 in): ~1250px-wide layout scaled onto the page. */
-  .guide:not([data-kind='bite']) {
+  /* Landscape letter (11 × 8.5 in), the default: ~1550px-wide layout scaled onto the page. */
+  .guide[data-orient] {
+    --page-h: calc(7.65in / var(--pz));
+    --page-h-edge: calc(8.05in / var(--pz));
+  }
+  /* Portrait letter (8.5 × 11 in): ~1250px-wide layout scaled onto the page. */
+  .guide[data-orient='portrait'] {
     --pz: 0.68;
     --page-h: calc(10.15in / var(--pz));
     --page-h-edge: calc(10.55in / var(--pz));
   }
-  .guide[data-kind='bite'] {
-    --page-h: calc(7.65in / var(--pz));
-    --page-h-edge: calc(8.05in / var(--pz));
-  }
-  .guide:not([data-kind='bite']) .g-section[data-type='cover'] {
+  .guide[data-orient='portrait'] .g-section:is([data-type='cover'], [data-type='biteCover']) {
     min-height: calc(11in / var(--pz) - 0.25in);
   }
-  .guide:not([data-kind='bite']) .g-section {
+  .guide[data-orient='portrait']:not([data-kind='bite']) .g-section {
     padding: 0.6in 0.6in 0;
   }
   /* Most pages have a top page margin (so continued pages don't touch the edge); these don't. */
@@ -2374,12 +2375,26 @@
   .g-section:is([data-type='competitors'], [data-type='direction'], [data-type='contents']) .g-collage-layout {
     min-height: calc(var(--page-h-edge) - 0.25in);
   }
-  .guide[data-kind='bite'] .g-section:is([data-type='biteCover']) {
+  .guide:not([data-orient='portrait']) .g-section:is([data-type='biteCover'], [data-type='cover']) {
     min-height: calc(8.5in / var(--pz) - 0.25in);
   }
   main > .g-section:last-of-type,
   .g-whys {
     break-after: auto;
+  }
+  /* "Keep on the previous page": no new page, and the section before it stops filling its page. */
+  .g-section[data-print-with-previous='true'] {
+    break-before: auto;
+    break-inside: avoid;
+    min-height: 0;
+    padding-top: 0.45in;
+  }
+  /* Landscape Brand Guide: use the page's full width (fewer pages, less empty space). */
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-section:not([data-type='cover']) .g-section__inner {
+    max-width: none;
+  }
+  .g-section:has(+ .g-section[data-print-with-previous='true']) {
+    min-height: 0;
   }
 
   /* Downloads can't work on paper: no Downloads section, download buttons, file links or color menus. */

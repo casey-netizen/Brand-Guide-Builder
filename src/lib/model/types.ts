@@ -375,6 +375,8 @@ export interface GuideTheme extends TextColors {
   headingScale: 'restrained' | 'balanced' | 'expressive';
   /** Show the studio's "Why this matters" notes (tap to open; collected on a final page in the PDF). */
   showNotes?: boolean;
+  /** PDF page orientation. Missing = landscape. */
+  printOrientation?: 'landscape' | 'portrait';
 }
 
 /** A brand has a Brand Guide and, optionally, a Bite Guide (strategy + creative direction, in the studio's look). */
@@ -463,6 +465,8 @@ export interface GuideSection {
   style: SectionStyle;
   hidden: boolean;
   position: number;
+  /** PDF: continue on the previous section's page instead of starting a new one. */
+  printWithPrevious?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
