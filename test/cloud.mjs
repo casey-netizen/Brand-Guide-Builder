@@ -183,6 +183,25 @@ await step('U1. Library upload: a batch named like your Drive files becomes item
   expect(files.objects.size === 4, 'cancel uploaded');
 });
 
+await step('U1b. Review: tick items to combine them into one', async () => {
+  const png = readFileSync(join(DEMO, 'brand-mark-white.png'));
+  await page.getByTestId('upload-files-input').setInputFiles([
+    { name: 'Sun Illustration.png', mimeType: 'image/png', buffer: png },
+    { name: 'Moon Illustration.png', mimeType: 'image/png', buffer: png },
+  ]);
+  const dialog = page.getByRole('dialog');
+  expect((await dialog.getByTestId('review-item').count()) === 2, 'two items before combining');
+  await dialog.getByLabel('Combine Sun Illustration').check();
+  await dialog.getByLabel('Combine Moon Illustration').check();
+  await dialog.getByTestId('combine-items').click();
+  expect((await dialog.getByTestId('review-item').count()) === 1, 'combined');
+  await dialog.getByTestId('review-item').getByLabel('Item name').fill('Sky Illustrations');
+  await dialog.getByTestId('upload-confirm').click();
+  await page.getByText('Added 1 item (2 files).').waitFor();
+  await until(async () => (await server()).brands[0].data.brandAssets.some((a) => a.name === 'Sky Illustrations' && a.files.map((f) => f.variant).sort().join('|') === 'Full Color|Moon Illustration'), 'combined item not saved');
+  await page.locator('[data-testid="asset-card"]', { hasText: 'Northstar Wordmark' }).click();
+});
+
 await step('U2. Stored files are served safely, and uploads need a sign-in', async () => {
   const key = [...files.objects.keys()].find((k) => k.endsWith('.svg'));
   const r = await fetch(`${BASE}/f/${key.split('/').map(encodeURIComponent).join('/')}`);
@@ -198,7 +217,7 @@ await step('U3. Upload a version adds to the selected item', async () => {
   await page.getByTestId('upload-version-input').setInputFiles([{ name: 'Northstar Studio Wordmark Black Logo.png', mimeType: 'image/png', buffer: readFileSync(join(DEMO, 'brand-mark-dark-indigo.png')) }]);
   await page.getByText('Added 1 file to Northstar Wordmark.').waitFor();
   await panel.locator('.variant-list').getByRole('button', { name: 'Black' }).waitFor();
-  expect(files.objects.size === 5, `stored ${files.objects.size}`);
+  expect(files.objects.size === 7, `stored ${files.objects.size}`);
   await until(async () => (await server()).brands[0].data.brandAssets.some((a) => a.name === 'Northstar Wordmark' && a.files.length === 4), 'version not saved online');
 });
 
@@ -255,7 +274,7 @@ await step('U5. Font files and licence: client downloads only what the licence a
 
 await step('U6. Storage meter shows what’s stored', async () => {
   await page.goto(`${BASE}/studio/settings`);
-  await page.getByTestId('storage-meter').getByText(/of 10 GB free · 9 files/).waitFor();
+  await page.getByTestId('storage-meter').getByText(/of 10 GB free · 11 files/).waitFor();
 });
 
 await step('U7. Deleting an item removes its files from storage', async () => {
@@ -263,7 +282,7 @@ await step('U7. Deleting an item removes its files from storage', async () => {
   await page.locator('[data-testid="asset-card"]', { hasText: 'Northstar Wordmark' }).click();
   await page.getByTestId('delete-asset').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete item' }).click();
-  await until(async () => files.objects.size === 5, `files left: ${[...files.objects.keys()].map((k) => k.split('/').pop()).join(', ')}`);
+  await until(async () => files.objects.size === 7, `files left: ${[...files.objects.keys()].map((k) => k.split('/').pop()).join(', ')}`);
 });
 
 await step('12. Sign out returns to the sign-in screen and forgets the session', async () => {

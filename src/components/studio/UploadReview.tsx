@@ -38,6 +38,7 @@ export function UploadReview({
   const [oneName, setOneName] = useState(() => initial[0]?.name ?? '');
   const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
   const toast = useToast();
   const busy = !!progress;
   const close = useCallback(() => {
@@ -50,6 +51,29 @@ export function UploadReview({
     () => (asOne ? [{ key: 'one', name: oneName.trim() || 'Untitled', files: plan.flatMap((g) => g.files) }] : plan),
     [asOne, oneName, plan],
   );
+
+  /** Combine the ticked items into the first one. Versions that would clash take their item's name. */
+  const combine = () => {
+    setPlan((p) => {
+      const chosen = p.filter((g) => picked.includes(g.key));
+      if (chosen.length < 2) return p;
+      const [first, ...rest] = chosen;
+      const taken = new Set(first.files.map((f) => f.variant));
+      const merged = [...first.files];
+      for (const g of rest) {
+        for (const f of g.files) {
+          let variant = f.variant;
+          if (taken.has(variant) && !first.files.some((x) => x.variant === variant && x.file.name.replace(/\.[^.]+$/, '') === f.file.name.replace(/\.[^.]+$/, ''))) {
+            variant = variant === 'Full Color' ? g.name : `${g.name} ${variant}`;
+          }
+          taken.add(variant);
+          merged.push({ ...f, variant });
+        }
+      }
+      return p.filter((g) => !picked.includes(g.key) || g.key === first.key).map((g) => (g.key === first.key ? { ...g, files: merged } : g));
+    });
+    setPicked([]);
+  };
 
   const setItemName = (key: string, name: string) => setPlan((p) => p.map((g) => (g.key === key ? { ...g, name } : g)));
   const setVariant = (key: string, variant: string, to: string) =>
@@ -122,16 +146,28 @@ export function UploadReview({
         {asOne ? (
           <ReviewItem name={oneName} onName={setOneName} files={plan.flatMap((g) => g.files)} busy={busy} onVariant={() => {}} lockedVersions />
         ) : (
-          plan.map((g) => (
+          <>
+            {plan.length > 1 ? (
+              <div className="upload-review__combine">
+                <span className="subtle">Tick items that belong together to combine them into one.</span>
+                <button className="btn btn--sm" type="button" disabled={busy || picked.length < 2} onClick={combine} data-testid="combine-items">
+                  Combine {picked.length >= 2 ? picked.length : ''} items
+                </button>
+              </div>
+            ) : null}
+            {plan.map((g) => (
             <ReviewItem
               key={g.key}
+              picked={plan.length > 1 ? picked.includes(g.key) : undefined}
+              onPick={(v) => setPicked((p) => (v ? [...p, g.key] : p.filter((k) => k !== g.key)))}
               name={g.name}
               onName={(n) => setItemName(g.key, n)}
               files={g.files}
               busy={busy}
               onVariant={(from, to) => setVariant(g.key, from, to)}
             />
-          ))
+            ))}
+          </>
         )}
 
         {error ? (
@@ -151,7 +187,11 @@ function ReviewItem({
   busy,
   onVariant,
   lockedVersions,
+  picked,
+  onPick,
 }: {
+  picked?: boolean;
+  onPick?: (v: boolean) => void;
   name: string;
   onName: (n: string) => void;
   files: PlannedItem['files'];
@@ -164,10 +204,22 @@ function ReviewItem({
   );
   return (
     <div className="upload-review__item" data-testid="review-item">
-      <label className="field">
-        <span className="field__label">Item name</span>
-        <input className="input" value={name} onChange={(e) => onName(e.target.value)} disabled={busy} />
-      </label>
+      <div className="upload-review__head">
+        {picked !== undefined ? (
+          <input
+            type="checkbox"
+            className="upload-review__pick"
+            checked={picked}
+            onChange={(e) => onPick?.(e.target.checked)}
+            disabled={busy}
+            aria-label={`Combine ${name}`}
+          />
+        ) : null}
+        <label className="field">
+          <span className="field__label">Item name</span>
+          <input className="input" value={name} onChange={(e) => onName(e.target.value)} disabled={busy} />
+        </label>
+      </div>
       <span className="field__label">{versions.length === 1 ? 'Version' : `${versions.length} versions`}</span>
       <ul className="upload-review__versions">
         {versions.map(([variant, formats]) => (

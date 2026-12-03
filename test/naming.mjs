@@ -27,9 +27,19 @@ const others = [
   ['Logo Full Color.png', 'Logo', 'Full Color'],
   ['Mark Reversed.png', 'Mark', 'Reversed'],
   ['Phase One Logo.png', 'Phase One Logo', 'Full Color'],
+  ['Uptempo Entertainment Flower 1.png', 'Uptempo Entertainment Flower', 'Flower 1'],
+  ['Uptempo Entertainment Flower 04.svg', 'Uptempo Entertainment Flower', 'Flower 4'],
+  ['Pattern #2.png', 'Pattern', 'Pattern 2'],
+  ['Logo 2024.png', 'Logo 2024', 'Full Color'],
+  ['Uptempo Entertainment Soundwave Quad Teal Orange Asset.png', 'Uptempo Entertainment Soundwave Quad Asset', 'Teal Orange'],
+  ['Uptempo Entertainment Dude Orange White Asset.png', 'Uptempo Entertainment Dude Asset', 'Orange White'],
 ];
+const flowers = ['Uptempo Entertainment Flower 1', 'Uptempo Entertainment Flower 2', 'Uptempo Entertainment Flower 3'];
+const fp = sharedStart(flowers);
+const flowerItems = new Set(flowers.map((n) => splitName(n + '.png', fp).item));
+console.log(`  ${flowerItems.size === 1 ? '✓' : '✗'} a batch of numbered flowers becomes one item`);
+let failed = flowerItems.size === 1 ? 0 : 1;
 const protect = sharedStart(batch.map(([n]) => n.replace(/\.[a-z0-9]+$/i, '')));
-let failed = 0;
 for (const [list, p] of [[batch, protect], [others, 0]]) {
   for (const [name, item, variant] of list) {
     const got = splitName(name, p);

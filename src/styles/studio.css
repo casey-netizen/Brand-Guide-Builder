@@ -2330,3 +2330,25 @@ a.stat:hover {
     grid-template-columns: 1fr;
   }
 }
+.upload-review__combine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+.upload-review__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+.upload-review__head > .field:only-child {
+  grid-column: 1 / -1;
+}
+.upload-review__pick {
+  width: 18px;
+  height: 18px;
+  margin-bottom: 11px;
+  accent-color: var(--accent, #16039d);
+}

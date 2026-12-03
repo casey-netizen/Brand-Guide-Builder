@@ -69,6 +69,13 @@ export function splitName(fileName: string, protectedWords = 0): { item: string;
     i = j;
   }
   if (!best) {
+    // No color named, but numbered ("Flower 1", "Flower 2"): one item, each number a version.
+    const numbered = /^(.*\S)\s+(?:#|no\.?\s*|v)?0*(\d{1,2})$/i.exec(base);
+    if (numbered) {
+      const prefix = tidy(numbered[1]);
+      const last = prefix.split(' ').pop() ?? '';
+      return { item: prefix, variant: `${titleCase(last)} ${Number(numbered[2])}` };
+    }
     // No color named: a version phrase on its own ("Logo Full Color", "Mark Reversed").
     for (const [re, label] of PHRASES) {
       if (re.test(base)) return { item: tidy(base.replace(re, ' ')), variant: label };
