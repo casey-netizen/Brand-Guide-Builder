@@ -2340,3 +2340,72 @@
 .guide:not([data-kind='bite']) .g-span-all > .g-rich > p {
   max-width: none;
 }
+
+/* ==========================================================================
+   Print / PDF additions (see bite.css for the shared print setup).
+   ========================================================================== */
+@media print {
+  /* Brand Guides print portrait (8.5 × 11 in): ~1250px-wide layout scaled onto the page. */
+  .guide:not([data-kind='bite']) {
+    --pz: 0.68;
+    --page-h: calc(10.15in / var(--pz));
+    --page-h-edge: calc(10.55in / var(--pz));
+  }
+  .guide[data-kind='bite'] {
+    --page-h: calc(7.65in / var(--pz));
+    --page-h-edge: calc(8.05in / var(--pz));
+  }
+  .guide:not([data-kind='bite']) .g-section[data-type='cover'] {
+    min-height: calc(11in / var(--pz) - 0.25in);
+  }
+  .guide:not([data-kind='bite']) .g-section {
+    padding: 0.6in 0.6in 0;
+  }
+  /* Most pages have a top page margin (so continued pages don't touch the edge); these don't. */
+  .g-section:not(:is([data-type='competitors'], [data-type='direction'], [data-type='contents'], [data-type='intro'], [data-type='closing'], [data-type='cover'], [data-type='biteCover'])) {
+    padding-top: 0.08in;
+  }
+  /* Pages fill to just under a full page: filling exactly can spill a blank page in some browsers.
+     (Each page's background color comes from the page itself, so nothing shows.) */
+  .g-section {
+    min-height: calc(var(--page-h) - 0.25in);
+  }
+  .g-section:is([data-type='competitors'], [data-type='direction'], [data-type='contents'], [data-type='intro'], [data-type='closing']),
+  .g-section:is([data-type='competitors'], [data-type='direction'], [data-type='contents']) .g-collage-layout {
+    min-height: calc(var(--page-h-edge) - 0.25in);
+  }
+  .guide[data-kind='bite'] .g-section:is([data-type='biteCover']) {
+    min-height: calc(8.5in / var(--pz) - 0.25in);
+  }
+  main > .g-section:last-of-type,
+  .g-whys {
+    break-after: auto;
+  }
+
+  /* Downloads can't work on paper: no Downloads section, download buttons, file links or color menus. */
+  .g-section[data-type='assets'],
+  .guide :is(a, button):has(> svg[data-icon='download']),
+  .g-logo__downloads,
+  .g-icon__links,
+  .g-file__actions,
+  .g-variant-select {
+    display: none !important;
+  }
+
+  /* Keep cards and rule boxes whole instead of splitting them across pages. */
+  .g-logo,
+  .g-icon,
+  .g-usage,
+  .g-usage__col,
+  .g-clear,
+  .g-minsize,
+  .g-rule,
+  .g-quote,
+  .g-rich-col,
+  .g-palette-group,
+  .g-pairs-group,
+  .g-pairings,
+  .g-statement:not(:has(.g-rich-cols)) {
+    break-inside: avoid;
+  }
+}

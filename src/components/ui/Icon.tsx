@@ -48,6 +48,7 @@ export function Icon({ name, size = 16, className, title }: { name: IconName; si
   return (
     <svg
       className={className ? `icon ${className}` : 'icon'}
+      data-icon={name}
       width={size}
       height={size}
       viewBox="0 0 16 16"

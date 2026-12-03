@@ -510,6 +510,24 @@ await step('25c. Uptempo Bite Guide: every page from the PDF renders, Brand Core
   expect((await client.locator('.g-whys dt').count()) >= 5, 'Whys page missing topics');
 });
 
+await step('25d2. PDF: Brand Guide prints portrait without downloads; Bite Guide prints landscape', async () => {
+  await client.goto(`${BASE}/b/uptempo-entertainment`);
+  await client.locator('section[aria-label="Brand Guide"]').waitFor();
+  const brandCss = await client.locator('style[media="print"]').last().textContent();
+  expect(brandCss.includes('size: 8.5in 11in'), 'brand guide not portrait');
+  await client.emulateMedia({ media: 'print' });
+  const shown = await client.evaluate(() => ({
+    downloads: [...document.querySelectorAll('.g-section[data-type="assets"]')].some((el) => getComputedStyle(el).display !== 'none'),
+    buttons: [...document.querySelectorAll('.guide a, .guide button')].filter((el) => el.querySelector(':scope > svg[data-icon="download"]') && getComputedStyle(el).display !== 'none').length,
+  }));
+  await client.emulateMedia({ media: 'screen' });
+  expect(!shown.downloads && shown.buttons === 0, `downloads in print: ${JSON.stringify(shown)}`);
+  await client.goto(`${BASE}/b/uptempo-entertainment/bite`);
+  await client.locator('.g-section').first().waitFor();
+  const biteCss = await client.locator('style[media="print"]').last().textContent();
+  expect(biteCss.includes('size: 11in 8.5in'), 'bite guide not landscape');
+});
+
 await step('25e. Collages: direction and competitor pages, notes you drag, the comparison page and PDF footers', async () => {
   await client.goto(`${BASE}/b/uptempo-entertainment/bite`);
   await client.getByTestId('bite-cover').waitFor();

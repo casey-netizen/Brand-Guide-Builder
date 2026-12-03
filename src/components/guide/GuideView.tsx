@@ -179,6 +179,14 @@ export function GuideTheme({
   useGoogleFonts(bundle.typefaces);
   const kind = bundle.guide.kind ?? 'brand';
   useEffect(() => {
+    // Images load as they scroll into view. A moment after the guide opens, load the rest in the
+    // background too, so printing straight from the browser (⌘P) never leaves empty frames.
+    const t = window.setTimeout(() => {
+      document.querySelectorAll<HTMLImageElement>('.guide img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
+    }, 2500);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
     // Bite Guides use the studio's look; load its (stand-in) fonts once.
     if (kind !== 'bite' || document.querySelector('link[data-bite-fonts]')) return;
     const link = document.createElement('link');
@@ -270,23 +278,30 @@ function useActiveSection(ids: string[]) {
  */
 function PrintPages({ bundle, sections }: { bundle: BrandBundle; sections: GuideSection[] }) {
   const font = bundle.guide.kind === 'bite' ? BITE_THEME.bodyFont : String(guideVars(bundle)['--g-body-font'] ?? 'sans-serif');
+  // Bite Guides print landscape (like a presentation); Brand Guides print portrait (like a document).
+  const size = bundle.guide.kind === 'bite' ? '11in 8.5in' : '8.5in 11in';
   const css = (text: string) => JSON.stringify(text).replace(/</g, '\\3C ');
   const rules = sections.map((s, i) => {
     const name = `p${i}`;
     const bg = sectionBackground(s, bundle);
     const ink = isDark(bg) ? 'rgba(255,255,255,0.72)' : 'rgba(22,19,61,0.6)';
     const cover = s.type === 'cover' || s.type === 'biteCover';
+    // Pages whose artwork runs to the top edge keep only the footer margin. Every other page gets a
+    // top margin too, so content continued onto a second page doesn't touch the edge.
+    const topEdge = ['competitors', 'direction', 'contents', 'intro', 'closing'].includes(s.type);
+    const margin = topEdge ? '0 0 0.45in 0' : '0.4in 0 0.45in 0';
     const box = (text: string) => `content: ${text}; font-family: ${font}; font-size: 8pt; color: ${ink}; padding: 0 0.5in;`;
     return [
       `#${sectionAnchor(s)} { page: ${name}; }`,
       cover
-        ? `@page ${name} { margin: 0; background: ${bg}; }`
-        : `@page ${name} { background: ${bg}; @bottom-left { ${box(css(`${bundle.brand.name}  ·  ${sectionLabel(s, bundle)}`))} } @bottom-right { ${box('counter(page)')} } }`,
+        ? `@page ${name} { size: ${size}; margin: 0; background: ${bg}; }`
+        : `@page ${name} { size: ${size}; margin: ${margin}; background: ${bg}; @bottom-left { ${box(css(`${bundle.brand.name}  ·  ${sectionLabel(s, bundle)}`))} } @bottom-right { ${box('counter(page)')} } }`,
     ].join('\n');
   });
+  rules.unshift(`@page { size: ${size}; }`);
   rules.push(
     `.g-whys { page: whys; }`,
-    `@page whys { @bottom-left { content: ${css(`${bundle.brand.name}  ·  The Whys`)}; font-family: ${font}; font-size: 8pt; color: rgba(22,19,61,0.6); padding: 0 0.5in; } @bottom-right { content: counter(page); font-family: ${font}; font-size: 8pt; color: rgba(22,19,61,0.6); padding: 0 0.5in; } }`,
+    `@page whys { size: ${size}; margin: 0.4in 0 0.45in 0; @bottom-left { content: ${css(`${bundle.brand.name}  ·  The Whys`)}; font-family: ${font}; font-size: 8pt; color: rgba(22,19,61,0.6); padding: 0 0.5in; } @bottom-right { content: counter(page); font-family: ${font}; font-size: 8pt; color: rgba(22,19,61,0.6); padding: 0 0.5in; } }`,
   );
   return <style media="print">{rules.join('\n')}</style>;
 }
