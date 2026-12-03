@@ -1159,7 +1159,7 @@
 @media print {
   /* In the PDF these pages fill the whole letter page, not a 16:9 box. */
   .guide[data-kind='bite'] .g-section[data-type='intro'] {
-    min-height: var(--page-h);
+    min-height: calc(8.5in / var(--pz) - 0.02in);
   }
   .guide[data-kind='bite'] .g-section[data-type='biteCover'] {
     min-height: calc(8.5in / var(--pz));

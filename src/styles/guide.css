@@ -2381,7 +2381,7 @@
     --page-h-edge: calc(10.55in / var(--pz));
   }
   .guide[data-orient='portrait'] .g-section:is([data-type='cover'], [data-type='biteCover']) {
-    min-height: calc(11in / var(--pz) - 0.25in);
+    min-height: calc(11in / var(--pz) - 0.02in);
   }
   .guide[data-orient='portrait']:not([data-kind='bite']) .g-section {
     padding: 0.6in 0.6in 0;
@@ -2400,7 +2400,7 @@
     min-height: calc(var(--page-h-edge) - 0.25in);
   }
   .guide:not([data-orient='portrait']) .g-section:is([data-type='biteCover'], [data-type='cover']) {
-    min-height: calc(8.5in / var(--pz) - 0.25in);
+    min-height: calc(8.5in / var(--pz) - 0.02in);
   }
   main > .g-section:last-of-type,
   .g-whys {

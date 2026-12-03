@@ -304,8 +304,8 @@ function PrintPages({ bundle, sections }: { bundle: BrandBundle; sections: Guide
     const label = group.map((s) => sectionLabel(s, bundle)).join(' & ');
     return [
       ...group.map((s) => `#${sectionAnchor(s)} { page: ${name}; }`),
-      // Covers and the closing (back) page run edge to edge, with no footer.
-      isCover(first) || first.type === 'closing'
+      // Covers, the Bite intro and the closing (back) page run edge to edge, with no footer.
+      isCover(first) || first.type === 'closing' || first.type === 'intro'
         ? `@page ${name} { size: ${size}; margin: 0; background: ${bg}; }`
         : `@page ${name} { size: ${size}; margin: ${margin}; background: ${bg}; @bottom-left { ${box(css(`${bundle.brand.name}  ·  ${label}`))} } @bottom-right { ${box('counter(page)')} } }`,
     ];
