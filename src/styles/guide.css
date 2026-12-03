@@ -2396,6 +2396,48 @@
   .g-section:has(+ .g-section[data-print-with-previous='true']) {
     min-height: 0;
   }
+  /* Landscape Brand Guide: palettes beside their pairings, type styles beside the fonts — one page each. */
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-stack:has(> .g-palette-groups + .g-why + .g-pairings, > .g-palette-groups + .g-pairings),
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-stack:has(> .g-scale + .g-why + .g-fonts, > .g-scale + .g-fonts) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 0.55in;
+    align-items: start;
+  }
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-stack:has(> .g-palette-groups + .g-why + .g-pairings, > .g-palette-groups + .g-pairings) > :not(.g-palette-groups, .g-pairings),
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-stack:has(> .g-scale + .g-why + .g-fonts, > .g-scale + .g-fonts) > :not(.g-scale, .g-fonts) {
+    grid-column: 1 / -1;
+  }
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-stack > .g-palette-groups:has(~ .g-pairings),
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-stack > .g-scale:has(~ .g-fonts) {
+    grid-column: 1;
+  }
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-stack > .g-palette-groups ~ .g-pairings,
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-stack > .g-scale ~ .g-fonts {
+    grid-column: 2;
+    grid-row: span 1;
+  }
+  /* Keep the half-width palette and font cards compact so each pair fits on one page. */
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-palette-groups:has(~ .g-pairings) .g-palette[data-size='large'] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+    gap: 14px;
+  }
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-palette-groups:has(~ .g-pairings) .g-palette[data-size='compact'] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
+  }
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-scale:has(~ .g-fonts) .g-scale__row {
+    grid-template-columns: minmax(130px, 170px) minmax(0, 1fr);
+    padding: 12px 0;
+  }
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-scale ~ .g-fonts .g-types {
+    gap: 14px;
+  }
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-scale ~ .g-fonts .g-type {
+    padding: 20px 22px;
+    gap: 22px;
+  }
+  .guide[data-orient='landscape']:not([data-kind='bite']) .g-scale ~ .g-fonts .g-type__aa {
+    font-size: 84px;
+  }
 
   /* Downloads can't work on paper: no Downloads section, download buttons, file links or color menus. */
   .g-section[data-type='assets'],
