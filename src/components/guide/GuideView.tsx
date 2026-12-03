@@ -149,7 +149,7 @@ export function SectionView({
       data-spacing={section.style.spacing}
       data-align={section.style.align}
       data-has-bg={bg.kind !== 'none'}
-      data-print-with-previous={section.printWithPrevious && section.type !== 'cover' && section.type !== 'biteCover' ? 'true' : undefined}
+      data-print-with-previous={section.printWithPrevious && section.type !== 'cover' && section.type !== 'biteCover' ? (section.printWithPrevious === 'beside' ? 'beside' : 'true') : undefined}
       aria-label={section.title}
       style={sectionVars(section, bundle)}
     >
@@ -304,7 +304,8 @@ function PrintPages({ bundle, sections }: { bundle: BrandBundle; sections: Guide
     const label = group.map((s) => sectionLabel(s, bundle)).join(' & ');
     return [
       ...group.map((s) => `#${sectionAnchor(s)} { page: ${name}; }`),
-      isCover(first)
+      // Covers and the closing (back) page run edge to edge, with no footer.
+      isCover(first) || first.type === 'closing'
         ? `@page ${name} { size: ${size}; margin: 0; background: ${bg}; }`
         : `@page ${name} { size: ${size}; margin: ${margin}; background: ${bg}; @bottom-left { ${box(css(`${bundle.brand.name}  ·  ${label}`))} } @bottom-right { ${box('counter(page)')} } }`,
     ];
@@ -315,6 +316,18 @@ function PrintPages({ bundle, sections }: { bundle: BrandBundle; sections: Guide
     `@page whys { size: ${size}; margin: 0.4in 0 0.45in 0; @bottom-left { content: ${css(`${bundle.brand.name}  ·  The Whys`)}; font-family: ${font}; font-size: 8pt; color: rgba(22,19,61,0.6); padding: 0 0.5in; } @bottom-right { content: counter(page); font-family: ${font}; font-size: 8pt; color: rgba(22,19,61,0.6); padding: 0 0.5in; } }`,
   );
   return <style media="print">{rules.join('\n')}</style>;
+}
+
+/** Sections set to sit "beside previous" are paired with the section before them (never a cover). */
+function printPairs(sections: GuideSection[]): GuideSection[][] {
+  const out: GuideSection[][] = [];
+  const cover = (s: GuideSection) => s.type === 'cover' || s.type === 'biteCover';
+  sections.forEach((s, i) => {
+    const prev = out[out.length - 1];
+    if (i > 0 && s.printWithPrevious === 'beside' && !cover(s) && prev?.length === 1 && !cover(prev[0])) prev.push(s);
+    else out.push([s]);
+  });
+  return out;
 }
 
 /** PDF orientation: the guide's setting, landscape unless set to portrait. */
@@ -446,7 +459,18 @@ export function GuideDocument({ bundle }: { bundle: BrandBundle }) {
               </div>
             </section>
           ) : (
-            sections.map((s, i) => <SectionView key={s.id} section={s} bundle={bundle} mode="client" isFirst={i === 0} />)
+            printPairs(sections).map((pair) =>
+              pair.length === 2 ? (
+                // Two sections side by side on one PDF page. On screen the wrapper disappears (display: contents).
+                <div key={pair[1].id} className="g-print-pair">
+                  {pair.map((s) => (
+                    <SectionView key={s.id} section={s} bundle={bundle} mode="client" isFirst={s === sections[0]} />
+                  ))}
+                </div>
+              ) : (
+                <SectionView key={pair[0].id} section={pair[0]} bundle={bundle} mode="client" isFirst={pair[0] === sections[0]} />
+              ),
+            )
           )}
           <WhysPage bundle={bundle} />
           <PrintPages bundle={bundle} sections={sections} />

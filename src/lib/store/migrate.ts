@@ -295,6 +295,15 @@ export function migrateDatabase(input: Database): Database {
       }
     }
   });
+  once(db, 'icons-beside-imagery', () => {
+    // Brand Guide PDF: Imagery shares the Icons page, side by side (when it follows Icons).
+    for (const g of db.guides.filter((x) => x.kind !== 'bite')) {
+      const secs = db.guideSections.filter((s) => s.guideId === g.id && !s.hidden).sort((a, b) => a.position - b.position);
+      secs.forEach((s, i) => {
+        if (s.type === 'imagery' && secs[i - 1]?.type === 'icons' && !s.printWithPrevious) s.printWithPrevious = 'beside';
+      });
+    }
+  });
   once(db, 'cover-brand-guide-label', () => {
     // The Brand Guide's opening page is labeled "Brand Guide" rather than "Welcome".
     const brandGuides = new Set(db.guides.filter((g) => g.kind !== 'bite').map((g) => g.id));

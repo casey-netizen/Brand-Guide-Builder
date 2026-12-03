@@ -465,8 +465,8 @@ export interface GuideSection {
   style: SectionStyle;
   hidden: boolean;
   position: number;
-  /** PDF: continue on the previous section's page instead of starting a new one. */
-  printWithPrevious?: boolean;
+  /** PDF: share the previous section's page, below it (true) or beside it ('beside'), instead of starting a new one. */
+  printWithPrevious?: boolean | 'beside';
 }
 
 /* ------------------------------------------------------------------ */

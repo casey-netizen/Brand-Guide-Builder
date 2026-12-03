@@ -1611,6 +1611,11 @@
   font-size: 12.5px;
 }
 
+/* Sections paired "beside previous" for the PDF: no effect on screen. */
+.g-print-pair {
+  display: contents;
+}
+
 /* Clear space diagram: hatched zone around the real logo, "x" on each side. */
 .g-clear {
   container-type: inline-size;
@@ -2356,6 +2361,14 @@
    Print / PDF additions (see bite.css for the shared print setup).
    ========================================================================== */
 @media print {
+  /* Let each page's own background color show edge to edge (no white band under short pages). */
+  html:has(.guide),
+  body:has(.guide),
+  .guide {
+    background: transparent !important;
+  }
+}
+@media print {
   /* Landscape letter (11 × 8.5 in), the default: ~1550px-wide layout scaled onto the page. */
   .guide[data-orient] {
     --page-h: calc(7.65in / var(--pz));
@@ -2405,6 +2418,51 @@
     max-width: none;
   }
   .g-section:has(+ .g-section[data-print-with-previous='true']) {
+    min-height: 0;
+  }
+  /* "Beside previous": the two sections split one page, left and right (landscape).
+     In portrait there isn't room, so it sits underneath instead. */
+  .guide[data-orient='landscape'] .g-print-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    break-inside: avoid;
+  }
+  .guide[data-orient='landscape'] .g-print-pair > .g-section {
+    break-before: auto;
+    break-after: auto;
+    padding-top: 0.2in;
+    min-height: calc(var(--page-h) - 0.25in);
+  }
+  .guide[data-orient='landscape'] .g-print-pair > .g-section .g-section__inner {
+    max-width: none;
+  }
+  .guide[data-orient='landscape'] .g-print-pair > .g-section[data-collage='true'] .g-collage-layout {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  /* Half a page is too narrow for image-beside-text: stack them, with the image as a wide banner. */
+  .guide[data-orient='landscape'] .g-print-pair > .g-section .g-split {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--g-gap);
+  }
+  .guide[data-orient='landscape'] .g-print-pair > .g-section .g-split > .g-split__media {
+    order: 0;
+  }
+  .guide[data-orient='landscape'] .g-print-pair > .g-section .g-split__media .g-figure__frame {
+    aspect-ratio: 5 / 2;
+    height: auto;
+  }
+  .guide[data-orient='portrait'] .g-print-pair {
+    display: block;
+  }
+  .guide[data-orient='portrait'] .g-section[data-print-with-previous='beside'] {
+    break-before: auto;
+    break-inside: avoid;
+    min-height: 0;
+    padding-top: 0.45in;
+  }
+  .guide[data-orient='portrait'] .g-section:has(+ .g-section[data-print-with-previous='beside']) {
     min-height: 0;
   }
   /* Landscape Brand Guide: palettes beside their pairings, type styles beside the fonts — one page each. */

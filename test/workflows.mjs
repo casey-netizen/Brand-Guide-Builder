@@ -368,7 +368,7 @@ await step('16e. Logo rules, color pairings and type hierarchy render from brand
   expect(firstLarge === -1 || ratings.slice(firstLarge).every((r) => r !== 'Use anytime'), `order: ${ratings.join(', ')}`);
   const ratios = await pairs.locator('.g-pair__rating').evaluateAll((els) => els.map((e) => parseFloat(e.textContent.split('·')[1])));
   expect(ratios.every((r) => r >= 3), `low-contrast pairing shown: ${ratios.join(', ')}`);
-  const order = await client.locator('main > section.g-section').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  const order = await client.locator('main section.g-section').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
   expect(order.indexOf('Icons') >= 0 && order.indexOf('Icons') < order.indexOf('Imagery'), `Icons should come before Imagery: ${order.join('|')}`);
   const colorHeading = await client.locator('section[aria-label="Color"] .g-heading').first().textContent();
   expect(colorHeading === 'Your brand colors and how to use them', `color heading: ${colorHeading}`);
@@ -503,7 +503,7 @@ await step('25c. Uptempo Bite Guide: every page from the PDF renders, Brand Core
   await client.setViewportSize({ width: 1280, height: 800 });
   await client.goto(`${BASE}/b/uptempo-entertainment/bite`);
   await client.getByTestId('bite-cover').waitFor();
-  const types = await client.locator('main > section.g-section').evaluateAll((els) => els.map((e) => e.getAttribute('data-type')));
+  const types = await client.locator('main section.g-section').evaluateAll((els) => els.map((e) => e.getAttribute('data-type')));
   const expected = ['biteCover', 'intro', 'contents', 'current', 'core', 'journey', 'systems', 'growth', 'competitors', 'direction', 'direction', 'compare', 'packages', 'closing'];
   expect(expected.every((t) => types.includes(t)), `bite pages: ${types.join(', ')}`);
   // Brand Core comes from the same brand data as the Brand Guide (pillar edited in 15b).
@@ -634,7 +634,7 @@ await step('25g. Overview: stages you mark complete, and a checklist that ticks 
   await page.getByTestId('stage-bite').getByText('In progress').waitFor();
   // What's been added, with thumbnails, and what might be missing.
   expect((await page.getByTestId('check-primary-logo').locator('.checklist__thumbs > *').count()) === 1, 'logo thumbnail');
-  expect((await page.getByTestId('missing-logo-icon').count()) === 1, 'logo icon listed as missing');
+  expect((await page.getByTestId('missing-logo-icon').count()) === 0, 'no "Logo icon" item (not an asset category)');
   const groups = await page.getByTestId('checklist').locator('.checklist__group .checklist__group-label').allTextContents();
   expect(groups[0] === 'Strategy', `strategy first: ${groups.join('|')}`);
   // Dashboard: Uptempo has Brand Guide colors, so its tile is colored with its logo.

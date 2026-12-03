@@ -1573,9 +1573,10 @@
   }
 }
 @media print {
+  /* The back page fills the whole sheet, like the cover. */
   .guide[data-kind='bite'] .g-section[data-type='closing'] {
     aspect-ratio: auto;
-    min-height: var(--page-h);
+    min-height: calc(8.5in / var(--pz) - 0.02in);
   }
 }
 .g-packages__aside > .g-text > :first-child {
@@ -1659,5 +1660,24 @@
     max-width: none;
     margin-left: 0;
     margin-right: 0;
+  }
+}
+
+/* Print: one vertical rule in the same spot on every white page, continued pages included.
+   A fixed element repeats on every printed page; it sits behind the guide, so the dark cover,
+   intro and back pages (and full-bleed photos) cover it. */
+@media print {
+  .guide[data-kind='bite'] .g-section::before {
+    content: none !important;
+  }
+  body:has(.guide[data-kind='bite'])::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0.22in;
+    width: 2px;
+    background: #111111;
+    z-index: -1;
   }
 }

@@ -272,12 +272,21 @@ export function SectionInspector({ section, bundle }: { section: GuideSection; b
 
       {section.type !== 'cover' && section.type !== 'biteCover' ? (
         <div className="insp-group">
-          <Switch
-            checked={!!section.printWithPrevious}
-            onChange={(printWithPrevious) => updateSection(section.id, { printWithPrevious })}
-            label="PDF: keep on the previous page"
-          />
-          <p className="field__hint">Starts right after the section before it instead of on a new page, so short sections can share a page.</p>
+          <div className="field">
+            <span className="field__label">PDF page</span>
+            <Segmented
+              label="PDF page"
+              block
+              value={section.printWithPrevious === 'beside' ? 'beside' : section.printWithPrevious ? 'below' : 'own'}
+              onChange={(v) => updateSection(section.id, { printWithPrevious: v === 'beside' ? 'beside' : v === 'below' })}
+              options={[
+                { value: 'own', label: 'Own page' },
+                { value: 'below', label: 'Below previous' },
+                { value: 'beside', label: 'Beside previous' },
+              ]}
+            />
+          </div>
+          <p className="field__hint">Short sections can share a page with the section before it: underneath it, or side by side (landscape PDFs).</p>
         </div>
       ) : null}
 

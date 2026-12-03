@@ -86,8 +86,9 @@ function BrandTile({ bundle }: { bundle: BrandBundle }) {
   const logo =
     assets.find((a) => a.category === 'primary-logos' && isPreviewable(a)) ??
     assets.find((a) => a.id === brand.thumbnailAssetId && isPreviewable(a));
-  // Use the logo version that reads on the tile's background.
-  const variant = logo ? pickVariant(variantsOf(logo), dark) : undefined;
+  // The logo's main preview (chosen in Assets); otherwise the version that reads on the tile's background.
+  const variants = logo ? variantsOf(logo) : [];
+  const variant = logo ? (logo.coverVariant && variants.includes(logo.coverVariant) ? logo.coverVariant : pickVariant(variants, dark)) : undefined;
   return (
     <Link href={`/studio/brands/${brand.id}`} className="brand-tile" data-testid="brand-tile" data-branded={branded || undefined}>
       <div className="brand-tile__art" style={{ background: bg, color: inkFor(bg) }}>

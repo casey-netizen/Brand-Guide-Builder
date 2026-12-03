@@ -25,8 +25,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function brandChecklist(bundle: Pick<BrandBundle, 'brand' | 'assets' | 'colors' | 'colorGroups' | 'typefaces'>): ChecklistGroup[] {
   const { brand, assets, colors, colorGroups, typefaces } = bundle;
   const inCategory = (...cats: AssetCategory[]) => assets.filter((a) => cats.includes(a.category));
-  const LOGO_CATS: AssetCategory[] = ['primary-logos', 'secondary-logos', 'brand-marks'];
-  const isLogoIcon = (a: BrandAsset) => LOGO_CATS.includes(a.category) && /\b(icon|favicon|app icon)\b/i.test(a.name);
 
   const fromAssets = (id: string, label: string, list: BrandAsset[], href = 'assets'): ChecklistItem => ({
     id,
@@ -67,10 +65,10 @@ export function brandChecklist(bundle: Pick<BrandBundle, 'brand' | 'assets' | 'c
     {
       label: 'Logos',
       items: [
-        fromAssets('primary-logo', 'Primary logo', inCategory('primary-logos').filter((a) => !isLogoIcon(a))),
-        fromAssets('secondary-logo', 'Secondary logo', inCategory('secondary-logos').filter((a) => !isLogoIcon(a))),
-        fromAssets('submark', 'Submark', inCategory('brand-marks').filter((a) => !isLogoIcon(a))),
-        fromAssets('logo-icon', 'Logo icon', assets.filter(isLogoIcon)),
+        // Named to match the asset categories in the dropdowns.
+        fromAssets('primary-logo', 'Primary logo', inCategory('primary-logos')),
+        fromAssets('secondary-logo', 'Secondary logo', inCategory('secondary-logos')),
+        fromAssets('brand-mark', 'Brand mark', inCategory('brand-marks')),
       ],
     },
     {
@@ -92,7 +90,7 @@ export function brandChecklist(bundle: Pick<BrandBundle, 'brand' | 'assets' | 'c
           assets: [],
           href: 'brand#typography',
         },
-        fromAssets('icons', 'Icons', inCategory('icons').filter((a) => !isLogoIcon(a))),
+        fromAssets('icons', 'Icons', inCategory('icons')),
         fromAssets('patterns', 'Patterns & textures', inCategory('patterns-textures')),
         fromAssets('photography', 'Photography', inCategory('photography')),
         fromAssets('mockups', 'Mockups', inCategory('social-media', 'print', 'packaging')),
