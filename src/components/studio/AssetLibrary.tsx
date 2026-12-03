@@ -7,6 +7,7 @@ import { UploadButton } from '@/components/ui/UploadButton';
 import { deleteStored } from '@/lib/cloud/files';
 import { planUpload, uploadPlan, uploadVersions, type PlannedItem } from '@/lib/uploads';
 import { UploadReview } from './UploadReview';
+import { paletteColorWords } from '@/lib/naming';
 import {
   assetsInTree,
   buildFolderTree,
@@ -27,6 +28,7 @@ import { useWorkspaceBundle } from './BrandWorkspace';
 
 export function AssetLibrary() {
   const bundle = useWorkspaceBundle();
+  const colorWords = useColorWords();
   const { assets } = bundle;
   const [folder, setFolder] = useState<string>(''); // '' = everything
   const [selectedId, setSelectedId] = useState<string | null>(assets[0]?.id ?? null);
@@ -53,10 +55,10 @@ export function AssetLibrary() {
           </p>
         </div>
         <div className="row">
-          <UploadButton multiple primary testId="upload-files" onFiles={async (files) => setPlan(planUpload(files))}>
+          <UploadButton multiple primary testId="upload-files" onFiles={async (files) => setPlan(planUpload(files, colorWords))}>
             Upload files
           </UploadButton>
-          <UploadButton folder testId="upload-folder" onFiles={async (files) => setPlan(planUpload(files))}>
+          <UploadButton folder testId="upload-folder" onFiles={async (files) => setPlan(planUpload(files, colorWords))}>
             Upload a folder
           </UploadButton>
         </div>
@@ -192,6 +194,12 @@ export function AssetLibrary() {
   );
 }
 
+/** The brand's palette names count as color words when reading file names ("Pistachio Logo"). */
+function useColorWords() {
+  const { brand, colors } = useWorkspaceBundle();
+  return useMemo(() => paletteColorWords(colors.map((c) => c.name), brand.name), [brand.name, colors]);
+}
+
 function allFolders(node: FolderNode): string[] {
   return node.children.flatMap((c) => [c.path, ...allFolders(c)]);
 }
@@ -219,6 +227,7 @@ function FolderNavItem({ node, depth, current, onPick }: { node: FolderNode; dep
 }
 
 function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: string[]; folders: string[] }) {
+  const colorWords = useColorWords();
   const variants = variantsOf(asset);
   const cover = asset.coverVariant && variants.includes(asset.coverVariant) ? asset.coverVariant : variants[0];
   const [variant, setVariant] = useState(cover ?? '');
@@ -311,7 +320,7 @@ function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: st
             multiple
             testId="upload-version"
             onFiles={async (files, progress) => {
-              const added = await uploadVersions(files, asset.folder, progress);
+              const added = await uploadVersions(files, asset.folder, progress, colorWords);
               addAssetFiles(asset.id, added);
               setVariant(added[0].variant);
               return `Added ${added.length} ${added.length === 1 ? 'file' : 'files'} to ${asset.name}.`;

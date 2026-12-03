@@ -10,7 +10,7 @@ const require = createRequire(existsSync('/opt/npm-tools/node_modules') ? '/opt/
 const esbuild = require('esbuild');
 const out = join(here, '.build', 'naming.mjs');
 await esbuild.build({ entryPoints: [join(here, '../src/lib/naming.ts')], outfile: out, format: 'esm', bundle: true, logLevel: 'warning' });
-const { splitName, sharedStart, categoryFromPath } = await import(out);
+const { splitName, sharedStart, categoryFromPath, paletteColorWords, itemKey } = await import(out);
 
 const batch = [
   ['Uptempo Entertainment Vertical Single Color Black Logo.png', 'Uptempo Entertainment Vertical Logo', 'Single Color Black'],
@@ -72,6 +72,18 @@ for (const [path, want] of paths) {
   const ok = got === want;
   if (!ok) failed++;
   console.log(`  ${ok ? '✓' : '✗'} ${path} → ${got}`);
+}
+// Hayah Treats: palette names (Pistachio, Cornflower…) are colors, and "HayahPrimary" matches "Hayah Primary".
+{
+  const colors = ['Cornflower', 'Cream', 'Denim', 'Eggplant', 'Emerald', 'Mustard', 'Orange', 'Pistachio', 'Rose'];
+  const words = paletteColorWords(['Eggplant', 'Mustard', 'Cream', 'Pistachio', 'Rose', 'Cornflower', 'Emerald', 'Orange', 'Denim', 'Uptempo Black'], 'Hayah Treats');
+  const names = colors.flatMap((c) => [`Hayah Primary Horizontal ${c} Logo.pdf`, `HayahPrimary Horizontal ${c} Logo.png`, `Hayah Primary Horizontal ${c} Logo.svg`]);
+  const p = sharedStart(names.map((n) => n.replace(/\.[a-z0-9]+$/i, '')));
+  const items = new Set(names.map((n) => itemKey(splitName(n, p, words).item)));
+  const variants = new Set(names.map((n) => splitName(n, p, words).variant));
+  const ok = items.size === 1 && variants.size === colors.length;
+  if (!ok) failed++;
+  console.log(`  ${ok ? '✓' : '✗'} 27 Hayah logo files → ${items.size} item, ${variants.size} color versions (${[...variants].join(', ')})`);
 }
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

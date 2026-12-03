@@ -12,7 +12,7 @@
 import { imageSize, optimizePhoto, uploadBlob, guessType, storedUrl } from './cloud/files';
 import type { AssetCategory, AssetFile, PreviewBackground } from './model/types';
 import { createId } from './utils';
-import { categoryFromPath, sharedStart, splitName } from './naming';
+import { categoryFromPath, itemKey, sharedStart, splitName } from './naming';
 export { splitName } from './naming';
 
 const VECTOR = /\.(svg|eps|ai|pdf)$/i;
@@ -30,17 +30,19 @@ export interface PlannedItem {
 }
 
 /** Group a batch of files (optionally picked as a folder) into items with versions. */
-export function planUpload(files: File[]): PlannedItem[] {
+export function planUpload(files: File[], colorWords?: ReadonlySet<string>): PlannedItem[] {
   const named = files.filter((f) => !/^\./.test(f.name) && !/\.(ds_store|ini|db)$/i.test(f.name));
   const protect = sharedStart(named.map((f) => f.name.replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ')));
   const groups = new Map<string, PlannedItem>();
   for (const file of named) {
-    const { item, variant } = splitName(file.name, protect);
+    const { item, variant } = splitName(file.name, protect, colorWords);
     const relPath = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
     const category = categoryFromPath(relPath);
     // Same name in different categories (e.g. "Logo" under Primary and Secondary) stays two items.
-    const key = `${category ?? ''}|${item.toLowerCase()}`;
+    const key = `${category ?? ''}|${itemKey(item)}`;
     const g = groups.get(key) ?? { key, name: item, files: [], category };
+    // Of the spellings seen ("HayahPrimary" vs "Hayah Primary"), keep the one with spaces.
+    if (item.split(' ').length > g.name.split(' ').length) g.name = item;
     g.files.push({ file, variant, relPath });
     groups.set(key, g);
   }
@@ -99,11 +101,16 @@ export interface UploadProgress {
 }
 
 /** Upload more versions or formats of an existing item. */
-export async function uploadVersions(files: File[], folder: string, onProgress?: (p: UploadProgress) => void): Promise<AssetFile[]> {
+export async function uploadVersions(
+  files: File[],
+  folder: string,
+  onProgress?: (p: UploadProgress) => void,
+  colorWords?: ReadonlySet<string>,
+): Promise<AssetFile[]> {
   const out: AssetFile[] = [];
   onProgress?.({ done: 0, total: files.length });
   for (const file of files) {
-    out.push(await toAssetFile(file, folder, splitName(file.name).variant));
+    out.push(await toAssetFile(file, folder, splitName(file.name, 0, colorWords).variant));
     onProgress?.({ done: out.length, total: files.length });
   }
   return out;

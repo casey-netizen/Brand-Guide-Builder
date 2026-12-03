@@ -26,7 +26,8 @@ const COLOR_WORDS = new Set(
     'red orange yellow green blue purple violet lavender lilac pink magenta fuchsia coral peach salmon teal turquoise aqua cyan mint ' +
     'navy indigo cobalt sky royal maroon burgundy wine plum berry rose blush gold golden silver bronze copper brass white black gray grey ' +
     'charcoal slate cream ivory beige tan brown chocolate mocha olive sage forest lime emerald jade ruby crimson scarlet mustard ochre ' +
-    'sand stone taupe khaki rust terracotta neon pastel metallic transparent clear'
+    'sand stone taupe khaki rust terracotta neon pastel metallic transparent clear ' +
+    'eggplant aubergine denim cornflower pistachio periwinkle cerulean sapphire mauve chartreuse seafoam midnight onyx ebony merlot espresso'
   ).split(' '),
 );
 // Words that belong with a color ("Single Color Black", "Reversed White", "Dark Teal").
@@ -60,10 +61,13 @@ export function sharedStart(names: string[]): number {
  * "Uptempo Entertainment Wordmark Dark Teal Logo.svg" → item "Uptempo Entertainment Wordmark Logo", version "Dark Teal".
  * "Downriver Chip Co. Red and White Sugar Skull Logo.png" → "Downriver Chip Co. Sugar Skull Logo", "Red and White".
  */
-export function splitName(fileName: string, protectedWords = 0): { item: string; variant: string } {
+export function splitName(fileName: string, protectedWords = 0, extraColors?: ReadonlySet<string>): { item: string; variant: string } {
   const base = fileName.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const words = base.split(' ');
-  const isColor = (w: string) => COLOR_WORDS.has(w.toLowerCase().replace(/[^a-z]/g, ''));
+  const isColor = (w: string) => {
+    const k = w.toLowerCase().replace(/[^a-z]/g, '');
+    return COLOR_WORDS.has(k) || !!extraColors?.has(k);
+  };
   const isMod = (w: string) => MODIFIERS.has(w.toLowerCase());
   // Find the longest run of color words (with modifiers and "and"/"&" between colors).
   let best: [number, number] | null = null;
@@ -104,6 +108,23 @@ export function splitName(fileName: string, protectedWords = 0): { item: string;
   const item = tidy([...words.slice(0, best[0]), ...words.slice(best[1])].join(' '));
   return { item: item || base, variant };
 }
+
+/**
+ * The brand's own palette names as color words ("Pistachio", "Cornflower"), so files named
+ * after them group as versions. One-word names only, and never a word from the brand's name.
+ */
+export function paletteColorWords(colorNames: string[], brandName = ''): Set<string> {
+  const brandWords = new Set(brandName.toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z]/g, '')));
+  const out = new Set<string>();
+  for (const n of colorNames) {
+    const k = n.trim().toLowerCase().replace(/[^a-z]/g, '');
+    if (k && !/\s/.test(n.trim()) && !brandWords.has(k)) out.add(k);
+  }
+  return out;
+}
+
+/** Matching item names ignores spaces and case, so "HayahPrimary Logo" and "Hayah Primary Logo" are one item. */
+export const itemKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function tidy(s: string) {
   return s.replace(/\s{2,}/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '').trim();
