@@ -1580,6 +1580,17 @@
   gap: 16px;
   margin: 0;
 }
+/* Wide guides: clear space and minimum size share a row; "What to avoid" runs full width below. */
+@container guide (min-width: 901px) {
+  .g-rules:has(> .g-rule ~ .g-rule ~ .g-rule) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+    align-items: start;
+  }
+  .g-rules:has(> .g-rule ~ .g-rule ~ .g-rule) > .g-rule:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}
 .g-rule__head h3 {
   margin: 0;
   font-family: var(--g-heading-font);
