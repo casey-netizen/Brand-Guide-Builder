@@ -8,6 +8,7 @@ export const CATEGORY_FOLDERS: Record<AssetCategory, string> = {
   icons: 'Icons',
   typography: 'Typography',
   illustrations: 'Illustrations',
+  'graphic-elements': 'Graphic Elements',
   'patterns-textures': 'Patterns',
   photography: 'Imagery',
   'social-media': 'Social Media',
@@ -140,6 +141,8 @@ const CATEGORY_WORDS: [AssetCategory, RegExp][] = [
   ['primary-logos', /\b(primary|main ?logos?|logos?|wordmarks?|lockups?)\b/],
   ['icons', /\b(icons?|iconography)\b/],
   ['typography', /\b(fonts?|typography|typefaces?)\b/],
+  // Before illustrations, so a "Graphic Elements" folder isn't read as graphics.
+  ['graphic-elements', /\b(graphic ?elements?|brand ?elements?|elements?|dividers?|ornaments?|flourishes?)\b/],
   ['illustrations', /\b(illustrations?|graphics|artwork|drawings?|stickers?)\b/],
   ['patterns-textures', /\b(patterns?|textures?|backgrounds?)\b/],
   ['photography', /\b(photos?|photography|imagery|images|pictures|headshots?)\b/],
