@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { AssetThumb } from '@/components/ui/AssetThumb';
 import { Icon } from '@/components/ui/Icon';
-import { ConfirmDialog, Field, Segmented, Switch } from '@/components/ui/primitives';
+import { ConfirmDialog, Field, Modal, Segmented, Switch } from '@/components/ui/primitives';
 import { UploadButton } from '@/components/ui/UploadButton';
 import { deleteStored } from '@/lib/cloud/files';
 import { planUpload, uploadPlan, uploadVersions, type PlannedItem } from '@/lib/uploads';
@@ -21,7 +21,7 @@ import {
   type FolderNode,
 } from '@/lib/assets';
 import { ASSET_CATEGORIES, ASSET_CATEGORY_LABELS, type AssetCategory, type BrandAsset, type PreviewBackground } from '@/lib/model/types';
-import { addAssetFiles, addAssets, deleteAsset, deleteAssets, removeAssetFile, updateAsset, updateAssetVariant } from '@/lib/store/actions';
+import { addAssetFiles, addAssets, deleteAsset, deleteAssets, mergeAssets, removeAssetFile, updateAsset, updateAssetVariant } from '@/lib/store/actions';
 import { sectionsUsingAsset } from '@/lib/store/selectors';
 import { cx, formatBytes } from '@/lib/utils';
 import { useWorkspaceBundle } from './BrandWorkspace';
@@ -42,6 +42,22 @@ export function AssetLibrary() {
   const pickedAssets = assets.filter((a) => picked.includes(a.id));
   const allVisiblePicked = visible.length > 0 && visible.every((a) => picked.includes(a.id));
   const togglePick = (id: string, on: boolean) => setPicked((p) => (on ? [...p, id] : p.filter((x) => x !== id)));
+  // Combining: the items to combine, and which one they go into.
+  const [combine, setCombine] = useState<{ ids: string[]; into: string } | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropId, setDropId] = useState<string | null>(null);
+  const mostVersions = (ids: string[]) =>
+    ids.map((id) => assets.find((a) => a.id === id)!).filter(Boolean).sort((a, b) => variantsOf(b).length - variantsOf(a).length)[0]?.id ?? ids[0];
+  const startCombine = (ids: string[], into?: string) => setCombine({ ids, into: into ?? mostVersions(ids) });
+  const dropOn = (targetId: string) => {
+    const from = dragId;
+    setDragId(null);
+    setDropId(null);
+    if (!from || from === targetId) return;
+    // Dragging one of several ticked items brings all the ticked ones along.
+    const moving = picked.includes(from) ? picked.filter((id) => id !== targetId) : [from];
+    startCombine([targetId, ...moving], targetId);
+  };
 
   return (
     <div className="page page--wide">
@@ -114,6 +130,11 @@ export function AssetLibrary() {
                 <button className="btn btn--sm" type="button" onClick={() => setPicked([])}>
                   Clear
                 </button>
+                {picked.length > 1 ? (
+                  <button className="btn btn--sm" type="button" onClick={() => startCombine(picked)} data-testid="bulk-combine">
+                    Combine {picked.length}
+                  </button>
+                ) : null}
                 <button className="btn btn--sm btn--danger" type="button" onClick={() => setConfirmBulk(true)} data-testid="bulk-delete">
                   <Icon name="trash" /> Delete {picked.length}
                 </button>
@@ -125,7 +146,31 @@ export function AssetLibrary() {
               const variants = variantsOf(a);
               const isPicked = picked.includes(a.id);
               return (
-                <div key={a.id} className={cx('asset-card-wrap', isPicked && 'asset-card-wrap--picked')}>
+                <div
+                  key={a.id}
+                  className={cx('asset-card-wrap', isPicked && 'asset-card-wrap--picked', dropId === a.id && 'asset-card-wrap--drop', dragId === a.id && 'asset-card-wrap--dragging')}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', a.id);
+                    setDragId(a.id);
+                  }}
+                  onDragEnd={() => {
+                    setDragId(null);
+                    setDropId(null);
+                  }}
+                  onDragOver={(e) => {
+                    if (!dragId || dragId === a.id) return;
+                    e.preventDefault();
+                    if (dropId !== a.id) setDropId(a.id);
+                  }}
+                  onDragLeave={() => dropId === a.id && setDropId(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    dropOn(a.id);
+                  }}
+                  title="Drag onto another item to combine them"
+                >
                 <input
                   type="checkbox"
                   className="asset-card__pick"
@@ -172,6 +217,20 @@ export function AssetLibrary() {
             gone.flatMap((a) => a.files).forEach((f) => void deleteStored(f.stored));
             if (selectedId && gone.some((a) => a.id === selectedId)) setSelectedId(null);
             setPicked([]);
+          }}
+        />
+      ) : null}
+      {combine ? (
+        <CombineDialog
+          items={combine.ids.map((id) => assets.find((a) => a.id === id)!).filter(Boolean)}
+          into={combine.into}
+          onInto={(into) => setCombine({ ...combine, into })}
+          onClose={() => setCombine(null)}
+          onConfirm={() => {
+            mergeAssets(combine.into, combine.ids.filter((id) => id !== combine.into));
+            setSelectedId(combine.into);
+            setPicked([]);
+            setCombine(null);
           }}
         />
       ) : null}
@@ -429,5 +488,63 @@ function VariantName({ assetId, variant, onRenamed }: { assetId: string; variant
         />
       )}
     </Field>
+  );
+}
+
+/** Pick which item the others go into, then combine. */
+function CombineDialog({
+  items,
+  into,
+  onInto,
+  onClose,
+  onConfirm,
+}: {
+  items: BrandAsset[];
+  into: string;
+  onInto: (id: string) => void;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const keep = items.find((a) => a.id === into) ?? items[0];
+  const others = items.filter((a) => a.id !== keep.id);
+  const versions = items.reduce((n, a) => n + variantsOf(a).length, 0);
+  return (
+    <Modal
+      title={`Combine ${items.length} items`}
+      description="Their color versions become one item. Guide pages that showed any of them will show the combined item."
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn btn--primary" type="button" onClick={onConfirm} data-testid="combine-confirm">
+            Combine into “{keep.name}”
+          </button>
+        </>
+      }
+    >
+      <p className="field__label" style={{ marginBottom: 8 }}>Keep the name and folder of</p>
+      <div className="combine-list" role="radiogroup">
+        {items.map((a) => (
+          <label key={a.id} className={cx('combine-option', a.id === keep.id && 'combine-option--on')}>
+            <input type="radio" name="combine-into" checked={a.id === keep.id} onChange={() => onInto(a.id)} />
+            <span className="combine-option__thumb">
+              <AssetThumb asset={a} />
+            </span>
+            <span className="combine-option__text">
+              <span className="combine-option__name">{a.name}</span>
+              <span className="muted">
+                {variantsOf(a).length} {variantsOf(a).length === 1 ? 'version' : 'versions'} · {a.folder}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+      <p className="muted" style={{ marginTop: 12 }}>
+        Result: one item with {versions} {versions === 1 ? 'version' : 'versions'}. {others.length === 1 ? `“${others[0].name}”` : `The other ${others.length}`} will
+        no longer be a separate item. A version name that’s already taken gets a number, like “Rose 2”.
+      </p>
+    </Modal>
   );
 }

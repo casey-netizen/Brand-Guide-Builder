@@ -670,6 +670,63 @@ export function deleteAssets(assetIds: ID[]) {
 }
 
 
+/**
+ * Combine library items into one: every version of the others moves into `targetId`,
+ * which keeps its name, folder and settings. Guide pages that showed the others now
+ * show the combined item (same color version), so nothing on a page goes blank.
+ * A version name the target already has gets a number ("Rose 2") so both stay.
+ */
+export function mergeAssets(targetId: ID, sourceIds: ID[]) {
+  mutate((db) => {
+    const target = db.brandAssets.find((x) => x.id === targetId);
+    if (!target) return;
+    const sources = db.brandAssets.filter((x) => sourceIds.includes(x.id) && x.id !== targetId && x.brandId === target.brandId);
+    if (!sources.length) return;
+    const taken = new Set(target.files.map((f) => f.variant));
+    const renames = new Map<ID, Map<string, string>>();
+    const to = target.folder.trim().replace(/\/+$/, '');
+    for (const src of sources) {
+      const map = new Map<string, string>();
+      for (const v of Array.from(new Set(src.files.map((f) => f.variant)))) {
+        let name = v;
+        for (let n = 2; taken.has(name); n++) name = `${v} ${n}`;
+        taken.add(name);
+        map.set(v, name);
+      }
+      renames.set(src.id, map);
+      const from = src.folder.trim().replace(/\/+$/, '');
+      for (const f of src.files) {
+        f.variant = map.get(f.variant) ?? f.variant;
+        // Keep the client's ZIP in step: the files now live in the combined item's folder.
+        if (from && to && from !== to && f.path.startsWith(`${from}/`)) f.path = to + f.path.slice(from.length);
+        target.files.push(f);
+      }
+    }
+    const gone = new Set(sources.map((x) => x.id));
+    const point = (node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach(point);
+      if (!node || typeof node !== 'object') return;
+      const o = node as Record<string, unknown>;
+      if (typeof o.assetId === 'string' && gone.has(o.assetId)) {
+        const map = renames.get(o.assetId);
+        o.assetId = targetId;
+        if (typeof o.variant === 'string' && map?.has(o.variant)) o.variant = map.get(o.variant);
+      }
+      if (Array.isArray(o.assetIds)) {
+        o.assetIds = Array.from(new Set((o.assetIds as ID[]).map((id) => (gone.has(id) ? targetId : id))));
+      }
+      Object.values(o).forEach(point);
+    };
+    for (const b of db.contentBlocks) point(b.data);
+    for (const s of db.guideSections) point(s.style);
+    for (const b of db.brands) if (b.thumbnailAssetId && gone.has(b.thumbnailAssetId)) b.thumbnailAssetId = targetId;
+    db.brandAssets = db.brandAssets.filter((x) => !gone.has(x.id));
+    reindex(db.brandAssets.filter((x) => x.brandId === target.brandId).sort(byPosition));
+    target.updatedAt = nowISO();
+    touchBrand(db, target.brandId);
+  });
+}
+
 /* -------------------------------- guide ------------------------------ */
 
 export function updateTheme(guideId: ID, patch: Partial<GuideTheme>) {

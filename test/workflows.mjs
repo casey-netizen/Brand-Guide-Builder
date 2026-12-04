@@ -687,6 +687,37 @@ await step('25b. Renaming the studio in Settings updates every guide', async () 
   await settle();
 });
 
+await step('25j. Combine library items: tick two and Combine, or drag one onto another', async () => {
+  await page.goto(`${BASE}/studio/brands/${B}/assets`);
+  const cards = page.locator('[data-testid="asset-card"]');
+  await cards.first().waitFor();
+  const before = await cards.count();
+  const card = (name) => cards.filter({ hasText: name });
+  const versionsOf = async (name) => Number(((await card(name).locator('.asset-card__meta').textContent()) || '').match(/(\d+) versions/)?.[1] || 1);
+  const calendar = await versionsOf('Calendar Icon');
+  const heart = await versionsOf('Heart Icon');
+  await page.getByRole('checkbox', { name: /Select .*Calendar Icon/ }).check({ force: true });
+  await page.getByRole('checkbox', { name: /Select .*Heart Icon/ }).check({ force: true });
+  await page.getByTestId('bulk-combine').click();
+  await page.getByRole('radio', { name: /Calendar Icon/ }).check();
+  await page.getByTestId('combine-confirm').click();
+  await settle();
+  expect((await cards.count()) === before - 1, `cards ${before} → ${await cards.count()}`);
+  expect((await card('Heart Icon').count()) === 0, 'Heart Icon still listed');
+  const after = await versionsOf('Calendar Icon');
+  expect(after === calendar + heart, `expected ${calendar + heart} versions, got ${after}`);
+  // Clashing version names are numbered, not lost.
+  await card('Calendar Icon').click();
+  await page.locator('.asset-detail').getByText(/Teal 2/).first().waitFor({ timeout: 3000 });
+
+  // Drag: Location Icon onto Calendar Icon opens the dialog with Calendar kept.
+  await card('Location Icon').locator('..').dragTo(card('Calendar Icon').locator('..'));
+  await page.getByTestId('combine-confirm').filter({ hasText: 'Calendar Icon' }).click();
+  await settle();
+  expect((await cards.count()) === before - 2, 'drag did not combine');
+  expect((await card('Location Icon').count()) === 0, 'Location Icon still listed');
+});
+
 await step('26. Reset sample data restores the original demo', async () => {
   await page.goto(`${BASE}/studio/settings`);
   await page.getByRole('button', { name: 'Reset' }).click();

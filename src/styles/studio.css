@@ -2687,3 +2687,56 @@ a.stat:hover {
 .upload-review__head:has(> .field + .field) > .field {
   flex: 1 1 200px;
 }
+
+/* Combining library items: drag one card onto another, or tick several and press Combine. */
+.asset-card-wrap[draggable='true'] > .asset-card {
+  cursor: grab;
+}
+.asset-card-wrap--dragging {
+  opacity: 0.45;
+}
+.asset-card-wrap--drop > .asset-card {
+  border-color: var(--ink);
+  border-style: dashed;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.combine-list {
+  display: grid;
+  gap: 8px;
+}
+.combine-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.combine-option input {
+  accent-color: var(--ink);
+}
+.combine-option--on {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.combine-option__thumb {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+}
+.combine-option__thumb > * {
+  width: 100%;
+  height: 100%;
+}
+.combine-option__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.combine-option__name {
+  font-weight: 600;
+}
