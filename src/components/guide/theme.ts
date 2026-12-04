@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { fontStack } from '@/lib/fonts';
 import { BITE_DARK_TYPES, BITE_THEME } from '@/lib/model/studio-defaults';
-import type { GuideSection } from '@/lib/model/types';
+import type { BrandTypeface, GuideSection, TypefaceRole } from '@/lib/model/types';
 import type { BrandBundle } from '@/lib/store/selectors';
 import { contrastRatio, inkFor, isDark, mixHex } from '@/lib/utils';
 
@@ -12,14 +12,13 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 /** CSS variables for the whole guide, derived from brand data. */
 export function guideVars(bundle: BrandBundle): Vars {
-  const { guide, colors, typefaces } = bundle;
+  const { guide, colors } = bundle;
   const t = guide.theme;
   const color = (id: string | null) => colors.find((c) => c.id === id)?.hex;
   const bg = color(t.backgroundColorId) ?? '#FFFFFF';
   const ink = inkFor(bg);
   const accent = color(t.accentColorId) ?? ink;
-  const heading = typefaces.find((f) => f.id === t.headingTypefaceId);
-  const body = typefaces.find((f) => f.id === t.bodyTypefaceId);
+  const fonts = guideFonts(bundle);
   const darkest = colors.filter((c) => isDark(c.hex)).sort((a, b) => contrastRatio(b.hex, '#FFF') - contrastRatio(a.hex, '#FFF'))[0];
   if (guide.kind === 'bite') {
     // Bite Guides wear the studio's look, not the client's.
@@ -34,6 +33,8 @@ export function guideVars(bundle: BrandBundle): Vars {
       '--g-dark-stage': BITE_THEME.night,
       '--g-heading-font': BITE_THEME.headingFont,
       '--g-heading-weight': '800',
+      '--g-sub-font': BITE_THEME.headingFont,
+      '--g-sub-weight': '800',
       '--g-body-font': BITE_THEME.bodyFont,
       '--g-radius': '18px',
       '--g-scale': 1,
@@ -48,9 +49,11 @@ export function guideVars(bundle: BrandBundle): Vars {
     '--g-accent': accent,
     '--g-accent-ink': inkFor(accent),
     '--g-dark-stage': darkest?.hex ?? '#17161B',
-    '--g-heading-font': fontStack(heading, 'Georgia, serif'),
-    '--g-heading-weight': heading ? String(Math.max(...heading.weights)) : '700',
-    '--g-body-font': fontStack(body, 'system-ui, -apple-system, "Segoe UI", sans-serif'),
+    '--g-heading-font': fontStack(fonts.heading, 'Georgia, serif'),
+    '--g-heading-weight': String(fonts.headingWeight),
+    '--g-sub-font': fontStack(fonts.sub ?? fonts.heading, 'Georgia, serif'),
+    '--g-sub-weight': String(fonts.subWeight),
+    '--g-body-font': fontStack(fonts.body, 'system-ui, -apple-system, "Segoe UI", sans-serif'),
     '--g-radius': RADIUS[t.corners],
     '--g-scale': SCALE[t.headingScale],
   };
@@ -120,4 +123,35 @@ export function sectionVars(section: GuideSection, bundle: BrandBundle): Vars {
     vars['--overlay'] = bgDef.overlay;
   }
   return vars;
+}
+
+/** The weight a font actually has that's closest to the one asked for (so nothing is faked bold). */
+export function nearestWeight(t: BrandTypeface | undefined, want: number): number {
+  if (!t?.weights.length) return want;
+  return t.weights.reduce((best, w) => (Math.abs(w - want) < Math.abs(best - want) ? w : best), t.weights[0]);
+}
+
+/**
+ * The guide's heading, subheading and body fonts. A font picked in the guide's theme wins;
+ * otherwise the brand's own: its Heading and Body fonts, and for subheadings the
+ * "Subhead" text style if the guide has one, else the brand's Accent font.
+ * Weights come from the text styles ("Headline 1", "Subhead") when there are any.
+ */
+export function guideFonts(bundle: BrandBundle) {
+  const { guide, typefaces } = bundle;
+  const t = guide.theme;
+  const byRole = (role: TypefaceRole) => typefaces.find((f) => f.role === role);
+  const heading = typefaces.find((f) => f.id === t.headingTypefaceId) ?? byRole('heading');
+  const body = typefaces.find((f) => f.id === t.bodyTypefaceId) ?? byRole('body');
+  const levels = Array.from(bundle.blocksBySection.values())
+    .flat()
+    .flatMap((b) => (b.kind === 'typeScale' ? b.data.levels : []));
+  const level = (re: RegExp) => levels.find((l) => re.test(l.label.trim()));
+  const faceOf = (face: string | undefined) => (face === 'heading' ? heading : face === 'body' ? body : typefaces.find((f) => f.id === face));
+  const headLevel = level(/^(headline|heading|h)\s*1$|^headline$|^heading$/i);
+  const subLevel = level(/^sub ?head(ing|line)?s?$/i);
+  const sub = (subLevel ? faceOf(subLevel.face) : undefined) ?? byRole('accent') ?? heading;
+  const headingWeight = heading ? nearestWeight(heading, headLevel?.weight ?? Math.max(...heading.weights)) : 700;
+  const subWeight = sub ? nearestWeight(sub, subLevel?.weight ?? (sub === heading ? headingWeight : Math.max(...sub.weights))) : headingWeight;
+  return { heading, body, sub, headingWeight, subWeight };
 }

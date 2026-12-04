@@ -4,10 +4,11 @@ import { useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Field, Menu, Segmented, Switch } from '@/components/ui/primitives';
 import { BLOCK_INFO, LAYOUT_INFO, SECTION_TYPE_INFO } from '@/lib/model/templates';
-import { SECTION_LAYOUTS, type BlockKind, type GuideSection, type SectionLayout } from '@/lib/model/types';
+import { SECTION_LAYOUTS, type BlockKind, type GuideSection, type SectionLayout, type TypefaceRole } from '@/lib/model/types';
+import { WEIGHT_NAMES } from '@/lib/fonts';
 import { addBlock, moveBlock, removeBlock, setBlockFullWidth, updateSection, updateTheme } from '@/lib/store/actions';
 import type { BrandBundle } from '@/lib/store/selectors';
-import { contrastWarning, resolveTextColor, sectionBackground, type TextRole } from '@/components/guide/theme';
+import { contrastWarning, guideFonts, resolveTextColor, sectionBackground, type TextRole } from '@/components/guide/theme';
 import { BlockEditor, blockSummary } from './BlockEditors';
 
 /* ------------------------------ Layout icons ------------------------------ */
@@ -364,14 +365,21 @@ export function SectionInspector({ section, bundle }: { section: GuideSection; b
 export function ThemeInspector({ bundle }: { bundle: BrandBundle }) {
   const { guide, colors, typefaces } = bundle;
   const t = guide.theme;
+  const fonts = guideFonts(bundle);
+  const brandFont = (role: TypefaceRole) => typefaces.find((f) => f.role === role)?.family;
+  const roleLabel: Record<TypefaceRole, string> = { heading: 'heading', body: 'body', accent: 'accent' };
   const fontSelect = (label: string, value: string | null, key: 'headingTypefaceId' | 'bodyTypefaceId') => (
     <Field label={label}>
       {(id) => (
         <select id={id} className="select" value={value ?? ''} onChange={(e) => updateTheme(guide.id, { [key]: e.target.value || null })}>
-          <option value="">Default ({key === 'headingTypefaceId' ? 'serif' : 'system sans'})</option>
+          <option value="">
+            {key === 'headingTypefaceId'
+              ? brandFont('heading') ? `Brand heading font (${brandFont('heading')})` : 'Default (serif)'
+              : brandFont('body') ? `Brand body font (${brandFont('body')})` : 'Default (system sans)'}
+          </option>
           {typefaces.map((f) => (
             <option key={f.id} value={f.id}>
-              {f.family}
+              {f.family} ({roleLabel[f.role]})
             </option>
           ))}
         </select>
@@ -412,6 +420,11 @@ export function ThemeInspector({ bundle }: { bundle: BrandBundle }) {
         <span className="pane-head__title">Typography</span>
         {fontSelect('Headings', t.headingTypefaceId, 'headingTypefaceId')}
         {fontSelect('Body text', t.bodyTypefaceId, 'bodyTypefaceId')}
+        {guide.kind !== 'bite' && fonts.sub ? (
+          <p className="field__hint" data-testid="theme-sub-font">
+            Subheadings: {fonts.sub.family} {WEIGHT_NAMES[fonts.subWeight] ?? fonts.subWeight}. Set by the Subhead text style, or the brand’s accent font.
+          </p>
+        ) : null}
         <div className="field">
           <span className="field__label">Heading scale</span>
           <Segmented

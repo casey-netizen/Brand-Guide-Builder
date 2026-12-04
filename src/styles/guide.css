@@ -472,8 +472,8 @@
 .g-pillar__title {
   margin: 0;
   color: var(--s-heading, inherit);
-  font-family: var(--g-heading-font);
-  font-weight: var(--g-heading-weight, 700);
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: calc(clamp(20px, 2.2cqi, 26px) * var(--g-scale));
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -649,8 +649,8 @@
   opacity: 0.75;
 }
 .g-swatch__name {
-  font-family: var(--g-heading-font);
-  font-weight: 700;
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: 22px;
   line-height: 1.1;
 }
@@ -822,7 +822,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--g-heading-font);
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: 19px;
 }
 .g-usage__mark {
@@ -907,7 +908,8 @@
 }
 .g-library__group h3 {
   margin: 0 0 14px;
-  font-family: var(--g-heading-font);
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: 20px;
   display: flex;
   align-items: baseline;
@@ -1120,9 +1122,9 @@
 }
 .g-logo__name {
   margin: 0;
-  font-family: var(--g-heading-font);
+  font-family: var(--g-sub-font);
   font-size: 18px;
-  font-weight: var(--g-heading-weight, 700);
+  font-weight: var(--g-sub-weight);
 }
 .g-logo__desc {
   margin: 4px 0 0;
@@ -1270,8 +1272,8 @@
   color: var(--muted);
 }
 .g-folder__name {
-  font-family: var(--g-heading-font);
-  font-weight: var(--g-heading-weight, 700);
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: 18px;
 }
 .g-folder[data-depth='1'] .g-folder__name,
@@ -1416,8 +1418,8 @@
 .g-rich h3 {
   margin-top: 0.6em;
   color: var(--s-heading, inherit);
-  font-family: var(--g-heading-font);
-  font-weight: var(--g-heading-weight, 700);
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: 1.15em;
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -1504,8 +1506,8 @@
 }
 .g-palette-group__head h3 {
   margin: 0;
-  font-family: var(--g-heading-font);
-  font-weight: var(--g-heading-weight, 700);
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: calc(clamp(22px, 2.6cqi, 30px) * var(--g-scale));
   letter-spacing: -0.01em;
   color: var(--s-heading, inherit);
@@ -1625,8 +1627,8 @@
 }
 .g-rule__head h3 {
   margin: 0;
-  font-family: var(--g-heading-font);
-  font-weight: var(--g-heading-weight);
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: calc(clamp(20px, 2.2cqi, 26px) * var(--g-scale));
   color: var(--s-heading, inherit);
 }
@@ -2057,8 +2059,8 @@
 }
 .g-fonts__head h3 {
   margin: 0;
-  font-family: var(--g-heading-font);
-  font-weight: var(--g-heading-weight);
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: calc(clamp(20px, 2.2cqi, 26px) * var(--g-scale));
   color: var(--s-heading, inherit);
 }

@@ -379,6 +379,20 @@ await step('16e. Logo rules, color pairings and type hierarchy render from brand
   expect((await client.locator('.g-scale__row').count()) === 7, 'type levels');
 });
 
+await step('16g. Guide fonts: headings, subheadings (the Subhead text style) and body follow the brand', async () => {
+  await client.goto(`${BASE}/b/uptempo-entertainment`);
+  const v = await client.locator('.guide').first().evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return ['--g-heading-font', '--g-sub-font', '--g-sub-weight', '--g-body-font'].map((k) => cs.getPropertyValue(k).trim());
+  });
+  expect(v[0].startsWith('"Arial Rounded MT Bold"'), `heading ${v[0]}`);
+  expect(v[1].startsWith('"Avenir"') && v[2] === '900', `sub ${v[1]} ${v[2]}`);
+  expect(v[3].startsWith('"Avenir"'), `body ${v[3]}`);
+  const h3 = client.locator('.g-palette-group__head h3, .g-rule__head h3').first();
+  const font = await h3.evaluate((el) => getComputedStyle(el).fontFamily + '|' + getComputedStyle(el).fontWeight);
+  expect(font.startsWith('Avenir') && font.endsWith('|900'), `subheading drawn in ${font}`);
+});
+
 await step('16f. Editor: switch pairings to Pick and remove one; the guide follows', async () => {
   const before = await client.locator('section[aria-label="Color"] [data-testid="color-pair"]').count();
   await page.goto(`${BASE}/studio/brands/${B}/editor`);

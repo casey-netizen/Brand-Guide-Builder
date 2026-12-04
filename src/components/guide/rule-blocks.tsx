@@ -4,6 +4,7 @@
  * Everything is drawn from brand data (the real logo file, palette and typefaces),
  * so it stays correct when the brand changes.
  */
+import { nearestWeight } from './theme';
 import type { CSSProperties, ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { fileUrl, isPreviewable, previewFile } from '@/lib/assets';
@@ -316,11 +317,8 @@ export function resolveLevelFace(level: TypeLevel, bundle: BrandBundle): BrandTy
   return bundle.typefaces.find((t) => t.id === level.face);
 }
 
-/** The closest weight the typeface actually has. */
-export function nearestWeight(face: BrandTypeface | undefined, weight: number): number {
-  if (!face?.weights.length) return weight;
-  return face.weights.reduce((best, w) => (Math.abs(w - weight) < Math.abs(best - weight) ? w : best), face.weights[0]);
-}
+/** The closest weight the typeface actually has (shared with the guide's theme). */
+export { nearestWeight };
 
 export function TypeScaleBlock({ block, bundle, mode }: BlockProps<'typeScale'>) {
   const levels = block.data.levels;
