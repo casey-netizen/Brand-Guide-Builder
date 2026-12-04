@@ -71,10 +71,10 @@ export function AssetLibrary() {
           </p>
         </div>
         <div className="row">
-          <UploadButton multiple primary testId="upload-files" onFiles={async (files) => setPlan(planUpload(files, colorWords))}>
+          <UploadButton multiple testId="upload-files" onFiles={async (files) => setPlan(planUpload(files, colorWords))}>
             Upload files
           </UploadButton>
-          <UploadButton folder testId="upload-folder" onFiles={async (files) => setPlan(planUpload(files, colorWords))}>
+          <UploadButton folder primary testId="upload-folder" onFiles={async (files) => setPlan(planUpload(files, colorWords))}>
             Upload a folder
           </UploadButton>
         </div>
