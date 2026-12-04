@@ -205,12 +205,12 @@ await step('U1b. Review: tick items to combine them into one', async () => {
 await step('U1c. Changing an item’s category moves it to that category’s folder (and its download paths)', async () => {
   const panel = page.getByLabel('Asset details');
   await page.locator('[data-testid="asset-card"]', { hasText: 'Sky Illustrations' }).click();
-  await panel.getByLabel('Category').selectOption('illustrations');
+  await panel.getByLabel('Category', { exact: true }).selectOption('illustrations');
   await until(async () => {
     const a = (await server()).brands[0].data.brandAssets.find((x) => x.name === 'Sky Illustrations');
     return a && a.folder === 'Illustrations' && a.files.every((f) => f.path.startsWith('Illustrations/'));
   }, 'not moved');
-  await page.locator('.folder-nav').getByRole('button', { name: /Illustrations/ }).waitFor();
+  await page.locator('[data-testid="folder-nav-item"]', { hasText: 'Illustrations' }).first().waitFor();
   await page.locator('[data-testid="asset-card"]', { hasText: 'Northstar Wordmark' }).click();
 });
 
