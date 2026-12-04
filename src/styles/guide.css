@@ -427,9 +427,10 @@
   justify-content: center;
 }
 .g-statement__list li {
-  font-family: var(--g-heading-font);
+  /* Keywords & vibes and Brand personality are set in the subheading font. */
+  font-family: var(--g-sub-font);
   font-size: clamp(18px, 2cqi, 24px);
-  font-weight: 600;
+  font-weight: var(--g-sub-weight);
   padding: 6px 18px;
   border: 1.5px solid var(--line);
   border-radius: 999px;
@@ -446,8 +447,8 @@
   gap: 2px;
 }
 .g-statement__words li {
-  font-family: var(--g-heading-font);
-  font-weight: var(--g-heading-weight, 700);
+  font-family: var(--g-sub-font);
+  font-weight: var(--g-sub-weight);
   font-size: calc(clamp(28px, 4cqi, 48px) * var(--g-scale));
   line-height: 1.05;
   letter-spacing: -0.02em;

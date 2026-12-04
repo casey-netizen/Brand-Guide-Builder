@@ -329,6 +329,26 @@ export function addColor(brandId: ID, groupId?: ID): ID {
   return id;
 }
 
+/** A copy of a color, placed right after it in the same collection. Returns the copy's id. */
+export function duplicateColor(colorId: ID): ID | null {
+  const id = createId('col');
+  let made = false;
+  mutate((db) => {
+    const color = db.brandColors.find((c) => c.id === colorId);
+    if (!color) return;
+    const siblings = db.brandColors.filter((c) => c.groupId === color.groupId).sort(byPosition);
+    const at = siblings.indexOf(color) + 1;
+    // A brand has one primary color, so the copy starts as secondary.
+    const copy: BrandColor = { ...color, id, name: `${color.name} copy`, role: color.role === 'primary' ? 'secondary' : color.role };
+    siblings.splice(at, 0, copy);
+    db.brandColors.push(copy);
+    reindex(siblings);
+    touchBrand(db, color.brandId);
+    made = true;
+  });
+  return made ? id : null;
+}
+
 export function updateColor(colorId: ID, patch: Partial<Omit<BrandColor, 'id' | 'brandId'>>) {
   mutate((db) => {
     const color = db.brandColors.find((c) => c.id === colorId);

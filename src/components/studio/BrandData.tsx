@@ -31,6 +31,7 @@ import {
   removePillar,
   updatePillar,
   deleteColor,
+  duplicateColor,
   deleteTypeface,
   duplicateTypeface,
   moveColor,
@@ -377,7 +378,7 @@ function ColorGroupBlock({
       {colors.length > 1 ? <p className="field__hint color-cards__hint">Drag a card onto another to swap them. Click a card to edit it.</p> : null}
       {open ? (
         <div className="color-editor">
-          <ColorRow key={open.id} color={open} index={colors.indexOf(open)} total={colors.length} onDone={() => setOpenId(null)} />
+          <ColorRow key={open.id} color={open} index={colors.indexOf(open)} total={colors.length} onDone={() => setOpenId(null)} onDuplicated={setOpenId} />
         </div>
       ) : null}
       {confirm ? (
@@ -399,7 +400,19 @@ function ColorGroupBlock({
   );
 }
 
-function ColorRow({ color, index, total, onDone }: { color: BrandColor; index: number; total: number; onDone?: () => void }) {
+function ColorRow({
+  color,
+  index,
+  total,
+  onDone,
+  onDuplicated,
+}: {
+  color: BrandColor;
+  index: number;
+  total: number;
+  onDone?: () => void;
+  onDuplicated?: (id: string) => void;
+}) {
   const bundle = useWorkspaceBundle();
   const [confirm, setConfirm] = useState(false);
   const usedIn = sectionsUsingColor(bundle, color.id);
@@ -532,6 +545,19 @@ function ColorRow({ color, index, total, onDone }: { color: BrandColor; index: n
         </button>
         <button className="icon-btn" type="button" aria-label={`Move ${color.name} later`} disabled={index === total - 1} onClick={() => moveColor(color.id, index + 1)}>
           <Icon name="right" />
+        </button>
+        <button
+          className="icon-btn"
+          type="button"
+          aria-label={`Duplicate ${color.name}`}
+          title="Duplicate"
+          onClick={() => {
+            const id = duplicateColor(color.id);
+            if (id) onDuplicated?.(id);
+          }}
+          data-testid="color-duplicate"
+        >
+          <Icon name="duplicate" />
         </button>
         <button className="icon-btn icon-btn--danger" type="button" aria-label={`Delete ${color.name}`} onClick={() => setConfirm(true)}>
           <Icon name="trash" />

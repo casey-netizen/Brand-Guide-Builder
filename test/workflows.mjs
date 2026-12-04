@@ -144,6 +144,19 @@ await step('13. Brand data: changing a HEX updates the palette everywhere', asyn
   await cards.nth(0).dragTo(cards.nth(1));
   await settle();
   expect((await names())[0] === before[0], 'swap back');
+  // Duplicate: the copy sits right after the original and opens for editing; then remove it.
+  await cards.nth(0).click();
+  await page.getByTestId('color-duplicate').click();
+  await settle();
+  const dup = await names();
+  expect(dup.length === before.length + 1 && dup[1] === `${before[0]} copy`, `duplicate: ${dup.slice(0, 3)}`);
+  const row = page.locator('#colors [data-testid="color-row"]').first();
+  expect((await row.getByLabel('Name').inputValue()) === `${before[0]} copy`, 'copy not opened');
+  expect((await row.getByLabel('HEX').inputValue()).toUpperCase() === (await cards.nth(0).locator('.color-card__hex').textContent()).toUpperCase(), 'copy HEX differs');
+  await row.getByRole('button', { name: `Delete ${before[0]} copy` }).click();
+  await page.getByRole('button', { name: 'Delete color' }).click();
+  await settle();
+  expect((await names()).join() === before.join(), 'copy not removed');
   await cards.first().click();
   const hex = page.locator('#colors [data-testid="color-row"]').first().getByLabel('HEX');
   await hex.fill('#222244');
@@ -391,6 +404,9 @@ await step('16g. Guide fonts: headings, subheadings (the Subhead text style) and
   const h3 = client.locator('.g-palette-group__head h3, .g-rule__head h3').first();
   const font = await h3.evaluate((el) => getComputedStyle(el).fontFamily + '|' + getComputedStyle(el).fontWeight);
   expect(font.startsWith('Avenir') && font.endsWith('|900'), `subheading drawn in ${font}`);
+  const words = client.locator('.g-statement__list li, .g-statement__words li').first();
+  const wf = await words.evaluate((el) => getComputedStyle(el).fontFamily + '|' + getComputedStyle(el).fontWeight);
+  expect(wf.startsWith('Avenir') && wf.endsWith('|900'), `keywords/personality drawn in ${wf}`);
 });
 
 await step('16f. Editor: switch pairings to Pick and remove one; the guide follows', async () => {
