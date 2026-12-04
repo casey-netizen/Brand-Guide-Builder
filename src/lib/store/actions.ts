@@ -208,6 +208,29 @@ export function updateBrand(brandId: ID, patch: Partial<Omit<Brand, 'id' | 'stud
   });
 }
 
+/** A new, empty subfolder in the brand's asset library (studio only until something is in it). */
+export function addAssetFolder(brandId: ID, path: string) {
+  const clean = path.split('/').map((p) => p.trim()).filter(Boolean).join('/');
+  if (!clean) return;
+  mutate((db) => {
+    const brand = db.brands.find((b) => b.id === brandId);
+    if (!brand) return;
+    const list = brand.assetFolders ?? [];
+    if (!list.includes(clean)) brand.assetFolders = [...list, clean].sort((a, b) => a.localeCompare(b));
+    touchBrand(db, brandId);
+  });
+}
+
+/** Forget a hand-made subfolder (only offered while nothing is in it). */
+export function removeAssetFolder(brandId: ID, path: string) {
+  mutate((db) => {
+    const brand = db.brands.find((b) => b.id === brandId);
+    if (!brand?.assetFolders) return;
+    brand.assetFolders = brand.assetFolders.filter((f) => f !== path && !f.startsWith(`${path}/`));
+    touchBrand(db, brandId);
+  });
+}
+
 export function updateStrategy(brandId: ID, field: StrategyTextField, value: string) {
   mutate((db) => {
     const brand = db.brands.find((b) => b.id === brandId);
@@ -669,6 +692,36 @@ export function deleteAssets(assetIds: ID[]) {
   });
 }
 
+
+/**
+ * Move items into a folder (an existing one or a new subfolder, which exists as soon as
+ * something is in it). Moving under another category's folder, e.g. into
+ * "Logos/Brand Marks/Tagline Marks", changes the item's category to match.
+ * File paths follow, so the client's ZIP matches the library.
+ */
+export function moveAssets(assetIds: ID[], folder: string) {
+  const to = folder.split('/').map((p) => p.trim()).filter(Boolean).join('/');
+  if (!to) return;
+  const byFolder = (Object.entries(CATEGORY_FOLDERS) as [BrandAsset['category'], string][])
+    .filter(([, f]) => to === f || to.startsWith(`${f}/`))
+    .sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+  mutate((db) => {
+    const brands = new Set<ID>();
+    for (const a of db.brandAssets) {
+      if (!assetIds.includes(a.id) || a.folder === to) continue;
+      const from = a.folder.trim().replace(/\/+$/, '');
+      for (const f of a.files) {
+        if (from && f.path.startsWith(`${from}/`)) f.path = to + f.path.slice(from.length);
+        else if (!from) f.path = `${to}/${f.path}`;
+      }
+      a.folder = to;
+      if (byFolder) a.category = byFolder;
+      a.updatedAt = nowISO();
+      brands.add(a.brandId);
+    }
+    for (const b of brands) touchBrand(db, b);
+  });
+}
 
 /**
  * Combine library items into one: every version of the others moves into `targetId`,

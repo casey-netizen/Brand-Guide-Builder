@@ -90,10 +90,11 @@ export interface FolderNode {
 }
 
 /** Group assets into a nested folder tree using `asset.folder` ("Logos/Primary Logos"). */
-export function buildFolderTree(assets: BrandAsset[]): FolderNode {
+/** Folders from the items' own folders, plus any empty ones made by hand (studio only). */
+export function buildFolderTree(assets: BrandAsset[], emptyFolders: string[] = []): FolderNode {
   const root: FolderNode = { name: '', path: '', assets: [], children: [] };
-  for (const a of assets) {
-    const parts = (a.folder || 'Other').split('/').map((p) => p.trim()).filter(Boolean);
+  const nodeFor = (folder: string) => {
+    const parts = folder.split('/').map((p) => p.trim()).filter(Boolean);
     let node = root;
     let path = '';
     for (const part of parts) {
@@ -105,9 +106,16 @@ export function buildFolderTree(assets: BrandAsset[]): FolderNode {
       }
       node = child;
     }
-    node.assets.push(a);
-  }
+    return node;
+  };
+  for (const a of assets) nodeFor(a.folder || 'Other').assets.push(a);
+  for (const f of emptyFolders) nodeFor(f);
   return root;
+}
+
+/** tidy "Logos / Brand Marks /Tagline" into "Logos/Brand Marks/Tagline". */
+export function cleanFolder(path: string): string {
+  return path.split('/').map((p) => p.replace(/[\\:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).join('/');
 }
 
 export function assetsInTree(node: FolderNode): BrandAsset[] {

@@ -7,10 +7,11 @@ import { UploadButton } from '@/components/ui/UploadButton';
 import { deleteStored } from '@/lib/cloud/files';
 import { planUpload, uploadPlan, uploadVersions, type PlannedItem } from '@/lib/uploads';
 import { UploadReview } from './UploadReview';
-import { paletteColorWords } from '@/lib/naming';
+import { CATEGORY_FOLDERS, paletteColorWords } from '@/lib/naming';
 import {
   assetsInTree,
   buildFolderTree,
+  cleanFolder,
   fileCount,
   fileUrl,
   filesForVariant,
@@ -21,7 +22,7 @@ import {
   type FolderNode,
 } from '@/lib/assets';
 import { ASSET_CATEGORIES, ASSET_CATEGORY_LABELS, type AssetCategory, type BrandAsset, type PreviewBackground } from '@/lib/model/types';
-import { addAssetFiles, addAssets, deleteAsset, deleteAssets, mergeAssets, removeAssetFile, updateAsset, updateAssetVariant } from '@/lib/store/actions';
+import { addAssetFiles, addAssetFolder, addAssets, deleteAsset, deleteAssets, mergeAssets, moveAssets, removeAssetFile, removeAssetFolder, updateAsset, updateAssetVariant } from '@/lib/store/actions';
 import { sectionsUsingAsset } from '@/lib/store/selectors';
 import { cx, formatBytes } from '@/lib/utils';
 import { useWorkspaceBundle } from './BrandWorkspace';
@@ -32,7 +33,14 @@ export function AssetLibrary() {
   const { assets } = bundle;
   const [folder, setFolder] = useState<string>(''); // '' = everything
   const [selectedId, setSelectedId] = useState<string | null>(assets[0]?.id ?? null);
-  const tree = useMemo(() => buildFolderTree(assets), [assets]);
+  const handMade = bundle.brand.assetFolders;
+  const tree = useMemo(() => buildFolderTree(assets, handMade), [assets, handMade]);
+  // Every folder an item can go in: each category's own folder, plus all subfolders.
+  const folderChoices = useMemo(
+    () => Array.from(new Set([...Object.values(CATEGORY_FOLDERS), ...allFolders(tree)])).sort((a, b) => a.localeCompare(b)),
+    [tree],
+  );
+  const [newFolderIn, setNewFolderIn] = useState<string | null>(null);
   const visible = folder ? assets.filter((a) => a.folder === folder || a.folder.startsWith(`${folder}/`)) : assets;
   const selected = assets.find((a) => a.id === selectedId) ?? null;
   const hiddenCount = assets.filter((a) => !a.published).length;
@@ -46,6 +54,16 @@ export function AssetLibrary() {
   const [combine, setCombine] = useState<{ ids: string[]; into: string } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropId, setDropId] = useState<string | null>(null);
+  const [moving, setMoving] = useState<string[] | null>(null);
+  // Dropping a card on a folder moves it there (with the other ticked items, if it's one of them).
+  const dropOnFolder = (path: string) => {
+    const from = dragId;
+    setDragId(null);
+    setDropId(null);
+    if (!from) return;
+    moveAssets(picked.includes(from) ? picked : [from], path);
+    setPicked([]);
+  };
   const mostVersions = (ids: string[]) =>
     ids.map((id) => assets.find((a) => a.id === id)!).filter(Boolean).sort((a, b) => variantsOf(b).length - variantsOf(a).length)[0]?.id ?? ids[0];
   const startCombine = (ids: string[], into?: string) => setCombine({ ids, into: into ?? mostVersions(ids) });
@@ -98,13 +116,34 @@ export function AssetLibrary() {
             <span className="folder-nav__count">{assets.length}</span>
           </button>
           {tree.children.map((n) => (
-            <FolderNavItem key={n.path} node={n} depth={0} current={folder} onPick={setFolder} />
+            <FolderNavItem
+              key={n.path}
+              node={n}
+              depth={0}
+              current={folder}
+              onPick={setFolder}
+              dragging={!!dragId}
+              onDropItem={dropOnFolder}
+              onAddSub={(path) => setNewFolderIn(path)}
+              removable={(path) => !!handMade?.includes(path)}
+              onRemove={(path) => {
+                removeAssetFolder(bundle.brand.id, path);
+                if (folder === path || folder.startsWith(`${path}/`)) setFolder('');
+              }}
+            />
           ))}
+          <button type="button" className="folder-nav__new" onClick={() => setNewFolderIn(folder || '')} data-testid="new-subfolder">
+            <Icon name="plus" /> New subfolder
+          </button>
+          <p className="folder-nav__hint">
+            {dragId ? 'Drop on a folder to move it there.' : 'Drag items onto a folder to move them.'}
+          </p>
         </nav>
 
         {visible.length === 0 ? (
           <div className="empty">
             <p>Nothing in this folder yet.</p>
+            {folder ? <p className="muted">Drag items onto it in the sidebar, or tick items and choose Move to folder.</p> : null}
           </div>
         ) : (
           <div className="asset-main">
@@ -129,6 +168,9 @@ export function AssetLibrary() {
               <div className="row">
                 <button className="btn btn--sm" type="button" onClick={() => setPicked([])}>
                   Clear
+                </button>
+                <button className="btn btn--sm" type="button" onClick={() => setMoving(picked)} data-testid="bulk-move">
+                  <Icon name="folder" /> Move to folder
                 </button>
                 {picked.length > 1 ? (
                   <button className="btn btn--sm" type="button" onClick={() => startCombine(picked)} data-testid="bulk-combine">
@@ -220,6 +262,32 @@ export function AssetLibrary() {
           }}
         />
       ) : null}
+      {newFolderIn !== null ? (
+        <NewFolderDialog
+          folders={folderChoices}
+          start={newFolderIn}
+          onClose={() => setNewFolderIn(null)}
+          onCreate={(path) => {
+            addAssetFolder(bundle.brand.id, path);
+            setNewFolderIn(null);
+            setFolder(path);
+          }}
+        />
+      ) : null}
+      {moving ? (
+        <MoveDialog
+          count={moving.length}
+          folders={folderChoices}
+          start={folder || assets.find((a) => a.id === moving[0])?.folder || ''}
+          onClose={() => setMoving(null)}
+          onMove={(path) => {
+            moveAssets(moving, path);
+            setPicked([]);
+            setMoving(null);
+            setFolder(path);
+          }}
+        />
+      ) : null}
       {combine ? (
         <CombineDialog
           items={combine.ids.map((id) => assets.find((a) => a.id === id)!).filter(Boolean)}
@@ -263,25 +331,216 @@ function allFolders(node: FolderNode): string[] {
   return node.children.flatMap((c) => [c.path, ...allFolders(c)]);
 }
 
-function FolderNavItem({ node, depth, current, onPick }: { node: FolderNode; depth: number; current: string; onPick: (p: string) => void }) {
+function FolderNavItem({
+  node,
+  depth,
+  current,
+  onPick,
+  dragging,
+  onDropItem,
+  onAddSub,
+  removable,
+  onRemove,
+}: {
+  node: FolderNode;
+  depth: number;
+  current: string;
+  onPick: (p: string) => void;
+  dragging: boolean;
+  onDropItem: (path: string) => void;
+  onAddSub: (path: string) => void;
+  removable: (path: string) => boolean;
+  onRemove: (path: string) => void;
+}) {
+  const [over, setOver] = useState(false);
+  const count = assetsInTree(node).length;
+  const canRemove = count === 0 && removable(node.path);
   return (
     <>
-      <button
-        type="button"
-        className="folder-nav__item"
-        style={{ paddingLeft: 10 + depth * 16 }}
-        aria-current={current === node.path ? 'true' : undefined}
-        onClick={() => onPick(node.path)}
-        data-testid="folder-nav-item"
-      >
-        <Icon name="folder" />
-        <span>{node.name}</span>
-        <span className="folder-nav__count">{assetsInTree(node).length}</span>
-      </button>
+      <div className="folder-nav__row">
+        <button
+          type="button"
+          className={cx('folder-nav__item', over && 'folder-nav__item--drop')}
+          style={{ paddingLeft: 10 + depth * 16 }}
+          aria-current={current === node.path ? 'true' : undefined}
+          onClick={() => onPick(node.path)}
+          onDragOver={(e) => {
+            if (!dragging) return;
+            e.preventDefault();
+            if (!over) setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            onDropItem(node.path);
+          }}
+          data-testid="folder-nav-item"
+        >
+          <Icon name="folder" />
+          <span>{node.name}</span>
+          <span className="folder-nav__count">{count}</span>
+        </button>
+        <span className="folder-nav__actions">
+          <button type="button" className="folder-nav__action" onClick={() => onAddSub(node.path)} aria-label={`New subfolder in ${node.name}`} title="New subfolder">
+            <Icon name="plus" />
+          </button>
+          {canRemove ? (
+            <button type="button" className="folder-nav__action" onClick={() => onRemove(node.path)} aria-label={`Remove empty folder ${node.name}`} title="Remove this empty folder">
+              <Icon name="close" />
+            </button>
+          ) : null}
+        </span>
+      </div>
       {node.children.map((c) => (
-        <FolderNavItem key={c.path} node={c} depth={depth + 1} current={current} onPick={onPick} />
+        <FolderNavItem
+          key={c.path}
+          node={c}
+          depth={depth + 1}
+          current={current}
+          onPick={onPick}
+          dragging={dragging}
+          onDropItem={onDropItem}
+          onAddSub={onAddSub}
+          removable={removable}
+          onRemove={onRemove}
+        />
       ))}
     </>
+  );
+}
+
+/** Name a new subfolder and choose what it sits inside. */
+function NewFolderDialog({
+  folders,
+  start,
+  onClose,
+  onCreate,
+}: {
+  folders: string[];
+  start: string;
+  onClose: () => void;
+  onCreate: (path: string) => void;
+}) {
+  const [parent, setParent] = useState(folders.includes(start) ? start : folders[0] ?? '');
+  const [name, setName] = useState('');
+  const clean = cleanFolder(name.replace(/\//g, ' '));
+  const path = clean ? `${parent}/${clean}` : '';
+  const exists = !!path && folders.includes(path);
+  return (
+    <Modal title="New subfolder" description="Name it whatever you like. It shows in the library now, and in the client’s guide and Download all ZIP once something visible is in it." onClose={onClose}
+      footer={
+        <>
+          <button className="btn" type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn btn--primary" type="button" disabled={!path || exists} onClick={() => onCreate(path)} data-testid="new-subfolder-create">
+            Create
+          </button>
+        </>
+      }
+    >
+      <div style={{ display: 'grid', gap: 16 }}>
+        <Field label="Inside">
+          {(id) => (
+            <select id={id} className="select" value={parent} onChange={(e) => setParent(e.target.value)} data-testid="new-subfolder-parent">
+              {folders.map((f) => (
+                <option key={f} value={f}>
+                  {f.split('/').join(' › ')}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Name" error={exists ? 'That folder already exists.' : null}>
+          {(id) => (
+            <input
+              id={id}
+              className="input"
+              value={name}
+              autoFocus
+              placeholder="e.g. Tagline Marks"
+              maxLength={60}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && path && !exists && onCreate(path)}
+              data-testid="new-subfolder-name"
+            />
+          )}
+        </Field>
+        {path ? (
+          <p className="muted">
+            Creates <strong>{path.split('/').join(' › ')}</strong>. Items you move here take on that category.
+          </p>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/** Pick a folder, optionally with a new subfolder inside it. */
+function MoveDialog({
+  count,
+  folders,
+  start,
+  onClose,
+  onMove,
+}: {
+  count: number;
+  folders: string[];
+  start: string;
+  onClose: () => void;
+  onMove: (path: string) => void;
+}) {
+  const [parent, setParent] = useState(folders.includes(start) ? start : folders[0] ?? '');
+  const [sub, setSub] = useState('');
+  const clean = sub.replace(/[\\/]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const path = clean ? `${parent}/${clean}` : parent;
+  return (
+    <Modal
+      title={`Move ${count} ${count === 1 ? 'item' : 'items'}`}
+      description="Folders show in the library, in the client guide’s asset library, and in the Download all ZIP."
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn btn--primary" type="button" disabled={!path} onClick={() => onMove(path)} data-testid="move-confirm">
+            Move
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ display: 'grid', gap: 16 }}>
+        <Field label="Folder">
+          {(id) => (
+            <select id={id} className="select" value={parent} onChange={(e) => setParent(e.target.value)} data-testid="move-folder">
+              {folders.map((f) => (
+                <option key={f} value={f}>
+                  {f.split('/').join(' › ')}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="New subfolder inside it" hint="Optional. Leave blank to move straight into the folder above.">
+          {(id) => (
+            <input
+              id={id}
+              className="input"
+              value={sub}
+              placeholder="e.g. Tagline Marks"
+              onChange={(e) => setSub(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && path && onMove(path)}
+              data-testid="move-subfolder"
+            />
+          )}
+        </Field>
+        <p className="muted">
+          Goes to <strong>{path.split('/').join(' › ')}</strong>. Moving into another category’s folder changes the item’s category to match.
+        </p>
+      </div>
+    </Modal>
   );
 }
 
@@ -301,7 +560,7 @@ function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: st
         <Field label="Name">
           {(id) => <input id={id} className="input" value={asset.name} maxLength={100} onChange={(e) => updateAsset(asset.id, { name: e.target.value })} />}
         </Field>
-        <div className="grid-2" style={{ marginTop: 12 }}>
+        <div className="grid-2" style={{ marginTop: 12, marginBottom: 12 }}>
           <Field label="Category">
             {(id) => (
               <select id={id} className="select" value={asset.category} onChange={(e) => updateAsset(asset.id, { category: e.target.value as AssetCategory })}>
@@ -313,25 +572,7 @@ function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: st
               </select>
             )}
           </Field>
-          <Field label="Folder">
-            {(id) => (
-              <>
-                <input
-                  id={id}
-                  className="input"
-                  list="asset-folders"
-                  value={asset.folder}
-                  placeholder="Logos/Primary Logos"
-                  onChange={(e) => updateAsset(asset.id, { folder: e.target.value.replace(/^\/+/, '') })}
-                />
-                <datalist id="asset-folders">
-                  {folders.map((f) => (
-                    <option key={f} value={f} />
-                  ))}
-                </datalist>
-              </>
-            )}
-          </Field>
+          <SubcategoryField asset={asset} folders={folders} />
         </div>
         <Field label="Description">
           {(id) => <textarea id={id} className="textarea" rows={2} value={asset.description} onChange={(e) => updateAsset(asset.id, { description: e.target.value })} />}
@@ -546,5 +787,60 @@ function CombineDialog({
         no longer be a separate item. A version name that’s already taken gets a number, like “Rose 2”.
       </p>
     </Modal>
+  );
+}
+
+/**
+ * The item's subfolder inside its category, e.g. "Tagline Marks" under Brand Marks.
+ * Pick one already made or type a new one; it's saved when you leave the box or press Enter.
+ */
+function SubcategoryField({ asset, folders }: { asset: BrandAsset; folders: string[] }) {
+  const base = CATEGORY_FOLDERS[asset.category];
+  const inside = asset.folder === base || asset.folder.startsWith(`${base}/`);
+  const current = inside ? asset.folder.slice(base.length + 1) : '';
+  const [text, setText] = useState(current);
+  const [editing, setEditing] = useState(false);
+  const shown = editing ? text : current;
+  const options = folders.filter((f) => f.startsWith(`${base}/`)).map((f) => f.slice(base.length + 1));
+  const save = () => {
+    setEditing(false);
+    const sub = cleanFolder(text);
+    const next = sub ? `${base}/${sub}` : base;
+    if (next !== asset.folder) moveAssets([asset.id], next);
+  };
+  return (
+    <Field label="Subcategory" hint={!inside && !editing ? `Now in ${asset.folder.split('/').join(' › ')}` : undefined}>
+      {(id) => (
+        <>
+          <input
+            id={id}
+            className="input"
+            list={`subfolders-${asset.id}`}
+            value={shown}
+            placeholder="None"
+            maxLength={60}
+            onFocus={() => {
+              setText(current);
+              setEditing(true);
+            }}
+            onChange={(e) => setText(e.target.value)}
+            onBlur={save}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+              if (e.key === 'Escape') {
+                setText(current);
+                setEditing(false);
+              }
+            }}
+            data-testid="asset-subcategory"
+          />
+          <datalist id={`subfolders-${asset.id}`}>
+            {options.map((o) => (
+              <option key={o} value={o} />
+            ))}
+          </datalist>
+        </>
+      )}
+    </Field>
   );
 }

@@ -718,6 +718,79 @@ await step('25j. Combine library items: tick two and Combine, or drag one onto a
   expect((await card('Location Icon').count()) === 0, 'Location Icon still listed');
 });
 
+await step('25k. Subfolders: Move to folder makes one (category follows); drag a card onto a folder', async () => {
+  const cards = page.locator('[data-testid="asset-card"]');
+  const card = (name) => cards.filter({ hasText: name });
+  const navItem = (name) => page.locator('[data-testid="folder-nav-item"]').filter({ hasText: name });
+  await card('Music Icon').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.getByRole('checkbox', { name: /Select .*Music Icon/ }).check({ force: true });
+  await page.getByTestId('bulk-move').click();
+  await page.getByTestId('move-folder').selectOption('Logos/Brand Marks');
+  await page.getByTestId('move-subfolder').fill('Tagline Marks');
+  await page.getByTestId('move-confirm').click();
+  await settle();
+  await navItem('Tagline Marks').waitFor();
+  expect((await cards.count()) === 1 && (await card('Music Icon').count()) === 1, 'Tagline Marks folder should show just Music Icon');
+  await card('Music Icon').click();
+  const cat = await page.locator('.asset-detail select').first().inputValue();
+  expect(cat === 'brand-marks', `category is ${cat}`);
+  // Drag it back onto Icons in the sidebar; the empty subfolder disappears.
+  await card('Music Icon').locator('..').dragTo(navItem(/^\s*Icons/).first());
+  await settle();
+  expect((await navItem('Tagline Marks').count()) === 0, 'empty subfolder still listed');
+  await page.locator('.folder-nav__item', { hasText: 'All assets' }).click();
+  await card('Music Icon').click();
+  const cat2 = await page.locator('.asset-detail select').first().inputValue();
+  expect(cat2 === 'icons', `category after drag is ${cat2}`);
+});
+
+await step('25l. Your own subcategories: New subfolder (even empty), type one on an item, remove an empty one', async () => {
+  const cards = page.locator('[data-testid="asset-card"]');
+  const card = (name) => cards.filter({ hasText: name });
+  const navItem = (name) => page.locator('[data-testid="folder-nav-item"]').filter({ hasText: name });
+  await page.locator('.folder-nav__item', { hasText: 'All assets' }).click();
+  // A subfolder inside a category with nothing in it yet.
+  await page.getByTestId('new-subfolder').click();
+  await page.getByTestId('new-subfolder-parent').selectOption('Graphic Elements');
+  await page.getByTestId('new-subfolder-name').fill('Dividers');
+  await page.getByTestId('new-subfolder-create').click();
+  await settle();
+  await navItem('Dividers').waitFor();
+  await page.getByText('Nothing in this folder yet.').waitFor();
+  // It survives a refresh.
+  await page.reload();
+  await navItem('Dividers').waitFor();
+  // Type a subcategory on an item.
+  await page.locator('.folder-nav__item', { hasText: 'All assets' }).click();
+  await card('Music Icon').click();
+  const sub = page.getByTestId('asset-subcategory');
+  await sub.fill('Line Icons');
+  await sub.press('Enter');
+  await settle();
+  await navItem('Line Icons').waitFor();
+  await navItem('Line Icons').click();
+  expect((await cards.count()) === 1 && (await card('Music Icon').count()) === 1, 'Line Icons should hold Music Icon');
+  const cat = await page.locator('.asset-detail select').first().inputValue();
+  expect(cat === 'icons', `category changed to ${cat}`);
+  // Clearing it moves the item back to the category's own folder.
+  await card('Music Icon').click();
+  await sub.fill('');
+  await sub.press('Enter');
+  await settle();
+  expect((await navItem('Line Icons').count()) === 0, 'Line Icons still listed after clearing');
+  // An empty folder you made can be removed.
+  const row = page.locator('.folder-nav__row', { has: navItem('Dividers') });
+  await row.hover();
+  await row.getByRole('button', { name: 'Remove empty folder Dividers' }).click();
+  await settle();
+  expect((await navItem('Dividers').count()) === 0, 'Dividers still listed');
+  // Clients never see empty folders.
+  await client.goto(`${BASE}/b/uptempo-entertainment`);
+  await client.locator('[data-testid="library-folder"]').first().waitFor({ state: 'attached' });
+  const folders = await client.locator('[data-testid="library-folder"] .g-folder__name').allTextContents();
+  expect(!folders.includes('Dividers') && !folders.includes('Graphic Elements'), folders.join(', '));
+});
+
 await step('26. Reset sample data restores the original demo', async () => {
   await page.goto(`${BASE}/studio/settings`);
   await page.getByRole('button', { name: 'Reset' }).click();

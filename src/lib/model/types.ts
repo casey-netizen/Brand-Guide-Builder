@@ -177,6 +177,12 @@ export interface Brand {
   strategy: Partial<Record<StrategyTextField, string>>;
   /** Brand pillars, in order. */
   pillars: BrandPillar[];
+  /**
+   * Asset library subfolders made by hand, e.g. "Logos/Brand Marks/Tagline Marks".
+   * Kept so a new subfolder shows before anything is in it. Studio only: clients
+   * see a folder once something visible is in it.
+   */
+  assetFolders?: string[];
   createdAt: ISODate;
   updatedAt: ISODate;
 }
