@@ -429,6 +429,23 @@ export function setColorGroup(colorId: ID, groupId: ID) {
   });
 }
 
+/** Put a color into a collection at a given spot (end when `index` is omitted); the rest shift along. */
+export function placeColor(colorId: ID, groupId: ID, index?: number) {
+  mutate((db) => {
+    const color = db.brandColors.find((c) => c.id === colorId);
+    const group = db.brandColorGroups.find((g) => g.id === groupId);
+    if (!color || !group || group.brandId !== color.brandId) return;
+    const from = color.groupId;
+    const target = db.brandColors.filter((c) => c.groupId === groupId && c.id !== colorId).sort(byPosition);
+    const at = index === undefined ? target.length : Math.max(0, Math.min(index, target.length));
+    target.splice(at, 0, color);
+    color.groupId = groupId;
+    reindex(target);
+    if (from !== groupId) reindex(db.brandColors.filter((c) => c.groupId === from).sort(byPosition));
+    touchBrand(db, color.brandId);
+  });
+}
+
 /* --------------------------- color collections ------------------------ */
 
 export function addColorGroup(brandId: ID): ID {

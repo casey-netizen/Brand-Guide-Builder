@@ -168,6 +168,40 @@ await step('13. Brand data: changing a HEX updates the palette everywhere', asyn
   expect(coverBg === 'rgb(34, 34, 68)', `cover background is ${coverBg}`);
 });
 
+await step('13b. Drag a color into an empty collection, then back into a spot in another (no swap)', async () => {
+  await page.getByRole('link', { name: 'Brand Data' }).click();
+  const groups = page.locator('#colors [data-testid="color-group"]');
+  const startGroups = await groups.count();
+  await page.getByRole('button', { name: 'Add collection' }).click();
+  await settle();
+  const fresh = groups.nth(startGroups);
+  const first = groups.first().getByTestId('color-card');
+  const names = async (g) => g.getByTestId('color-card').locator('.color-card__name').allTextContents();
+  const before = await names(groups.first());
+  // Real drag events (the collections are a screen apart, which trips up dragTo's mouse drag).
+  const drag = async (from, to) => {
+    const dt = await page.evaluateHandle(() => new DataTransfer());
+    await from.dispatchEvent('dragstart', { dataTransfer: dt });
+    await to.dispatchEvent('dragover', { dataTransfer: dt });
+    await to.dispatchEvent('drop', { dataTransfer: dt });
+    await from.dispatchEvent('dragend', { dataTransfer: dt }).catch(() => {});
+  };
+  // Into the empty collection: drop anywhere in it.
+  await drag(first.nth(0).locator('..'), fresh.locator('.color-cards'));
+  await settle();
+  expect((await names(fresh)).join() === before[0], `empty collection got ${await names(fresh)}`);
+  expect((await names(groups.first())).join() === before.slice(1).join(), 'original lost the wrong color');
+  // Back onto the first card of the original: it slides in at the front, nothing swaps out.
+  await drag(fresh.getByTestId('color-card').first().locator('..'), groups.first().getByTestId('color-card').first().locator('..'));
+  await settle();
+  expect((await names(groups.first())).join() === before.join(), `order now ${await names(groups.first())}`);
+  expect((await names(fresh)).length === 0, 'new collection should be empty again');
+  await fresh.getByRole('button', { name: /^Delete / }).click();
+  await page.getByRole('button', { name: /Delete/ }).last().click();
+  await settle();
+  expect((await groups.count()) === startGroups, 'extra collection left behind');
+});
+
 await step('14. Hide an asset from clients in the library', async () => {
   await page.getByRole('link', { name: 'Assets' }).click();
   await page.locator('[data-testid="asset-card"]', { hasText: 'Heart Icon' }).click();

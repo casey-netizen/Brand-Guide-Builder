@@ -36,6 +36,7 @@ import {
   duplicateTypeface,
   moveColor,
   swapColors,
+  placeColor,
   updateColor,
   updateStrategy,
   updateTypeface,
@@ -251,6 +252,9 @@ function HexInput({ value, onCommit, id }: { value: string; onCommit: (hex: stri
   );
 }
 
+/** The color being dragged, so a collection knows whether it came from elsewhere (drag data can't be read until the drop). */
+let draggingColor: { id: string; groupId: string } | null = null;
+
 function ColorGroupBlock({
   group,
   upTo,
@@ -270,9 +274,38 @@ function ColorGroupBlock({
   const [openId, setOpenId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
+  const [overGroup, setOverGroup] = useState(false);
   const open = colors.find((c) => c.id === openId) ?? null;
+  // Is the color being dragged from another collection?
+  const fromElsewhere = () => !!draggingColor && draggingColor.groupId !== group.id;
+  const clearDrag = () => {
+    setDragId(null);
+    setOverId(null);
+    setOverGroup(false);
+  };
   return (
-    <div className="color-group" data-testid="color-group">
+    <div
+      className="color-group"
+      data-testid="color-group"
+      data-drop={overGroup ? 'true' : undefined}
+      onDragOver={(e) => {
+        // From another collection, anywhere in this one is a drop spot (added at the end).
+        if (!fromElsewhere()) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (!overGroup) setOverGroup(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverGroup(false);
+      }}
+      onDrop={(e) => {
+        if (!fromElsewhere()) return;
+        e.preventDefault();
+        placeColor(draggingColor!.id, group.id);
+        draggingColor = null;
+        clearDrag();
+      }}
+    >
       <div className="color-group__head">
         <div className="color-group__titles">
           <input
@@ -322,28 +355,35 @@ function ColorGroupBlock({
             data-dragging={dragId === c.id ? 'true' : undefined}
             data-over={overId === c.id && dragId !== c.id ? 'true' : undefined}
             draggable
+            data-insert={overId === c.id && fromElsewhere() ? 'true' : undefined}
             onDragStart={(e) => {
               e.dataTransfer.setData('text/x-color', c.id);
               e.dataTransfer.effectAllowed = 'move';
+              draggingColor = { id: c.id, groupId: group.id };
               setDragId(c.id);
             }}
             onDragEnd={() => {
-              setDragId(null);
-              setOverId(null);
+              draggingColor = null;
+              clearDrag();
             }}
             onDragOver={(e) => {
               if (!Array.from(e.dataTransfer.types).includes('text/x-color')) return;
               e.preventDefault();
+              e.stopPropagation();
               e.dataTransfer.dropEffect = 'move';
               setOverId(c.id);
+              if (fromElsewhere() && !overGroup) setOverGroup(true);
             }}
             onDragLeave={() => setOverId((o) => (o === c.id ? null : o))}
             onDrop={(e) => {
               e.preventDefault();
+              e.stopPropagation();
               const from = e.dataTransfer.getData('text/x-color');
-              if (from) swapColors(from, c.id);
-              setOverId(null);
-              setDragId(null);
+              // Same collection: swap. From another collection: slide in here, nothing swaps.
+              if (from && fromElsewhere()) placeColor(from, group.id, colors.indexOf(c));
+              else if (from) swapColors(from, c.id);
+              draggingColor = null;
+              clearDrag();
             }}
           >
             <button
@@ -375,7 +415,12 @@ function ColorGroupBlock({
           <span>Add color</span>
         </button>
       </div>
-      {colors.length > 1 ? <p className="field__hint color-cards__hint">Drag a card onto another to swap them. Click a card to edit it.</p> : null}
+      {colors.length > 1 || total > 1 ? (
+        <p className="field__hint color-cards__hint">
+          {colors.length > 1 ? 'Drag a card onto another to swap them. ' : ''}
+          {total > 1 ? 'Drag a color into another collection to move it there. ' : ''}Click a card to edit it.
+        </p>
+      ) : null}
       {open ? (
         <div className="color-editor">
           <ColorRow key={open.id} color={open} index={colors.indexOf(open)} total={colors.length} onDone={() => setOpenId(null)} onDuplicated={setOpenId} />

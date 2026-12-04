@@ -2821,3 +2821,32 @@ a.stat:hover {
     visibility: hidden;
   }
 }
+
+/* Dragging a color in from another collection: the collection outlines, and a bar marks
+   where it will slide in (instead of the swap highlight). */
+.color-group {
+  border-radius: var(--r-lg, 14px);
+  transition: box-shadow 0.12s var(--ease), background 0.12s var(--ease);
+}
+.color-group[data-drop] {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  box-shadow: 0 0 0 2px var(--ink), 0 0 0 10px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.color-card-wrap[data-insert] {
+  position: relative;
+  transform: none;
+}
+.color-card-wrap[data-insert] > .color-card {
+  border-color: var(--line);
+  box-shadow: none;
+}
+.color-card-wrap[data-insert]::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: calc(var(--s3) / -2 - 2px);
+  width: 4px;
+  border-radius: 2px;
+  background: var(--ink);
+}
