@@ -7,7 +7,7 @@ import { BLOCK_INFO, LAYOUT_INFO, SECTION_TYPE_INFO } from '@/lib/model/template
 import { SECTION_LAYOUTS, type BlockKind, type GuideSection, type SectionLayout, type TypefaceRole } from '@/lib/model/types';
 import { WEIGHT_NAMES } from '@/lib/fonts';
 import { addBlock, moveBlock, removeBlock, setBlockFullWidth, updateSection, updateTheme } from '@/lib/store/actions';
-import type { BrandBundle } from '@/lib/store/selectors';
+import { choiceFor, colorChoices, type BrandBundle } from '@/lib/store/selectors';
 import { contrastWarning, guideFonts, resolveTextColor, sectionBackground, type TextRole } from '@/components/guide/theme';
 import { BlockEditor, blockSummary } from './BlockEditors';
 
@@ -100,8 +100,8 @@ function SectionTextColors({ section, bundle }: { section: GuideSection; bundle:
           <TextColorPicker
             key={role}
             label={label}
-            value={section.style[field]}
-            colors={bundle.colors}
+            value={choiceFor(bundle, section.style[field])?.id ?? section.style[field]}
+            colors={colorChoices(bundle)}
             autoTitle={resolved.source === 'theme' ? 'Auto: guide default' : 'Auto: black or white for contrast'}
             warning={section.style[field] ? contrastWarning(resolved.hex, bg, role) : null}
             onChange={(id) => updateSection(section.id, { style: { ...section.style, [field]: id } })}
@@ -170,8 +170,8 @@ export function SectionInspector({ section, bundle }: { section: GuideSection; b
           value={bg.kind}
           onChange={(kind) => {
             if (kind === 'none') updateSection(section.id, { style: { ...section.style, background: { kind: 'none' } } });
-            if (kind === 'color' && bundle.colors[0])
-              updateSection(section.id, { style: { ...section.style, background: { kind: 'color', colorId: bundle.colors[0].id } } });
+            if (kind === 'color' && colorChoices(bundle)[0])
+              updateSection(section.id, { style: { ...section.style, background: { kind: 'color', colorId: colorChoices(bundle)[0].id } } });
             if (kind === 'image' && imageAssets[0])
               updateSection(section.id, {
                 style: { ...section.style, background: { kind: 'image', assetId: imageAssets[0].id, overlay: 0.45 } },
@@ -185,13 +185,13 @@ export function SectionInspector({ section, bundle }: { section: GuideSection; b
         />
         {bg.kind === 'color' ? (
           <div className="swatch-pick" role="group" aria-label="Background color">
-            {bundle.colors.map((c) => (
+            {colorChoices(bundle).map((c) => (
               <button
                 key={c.id}
                 type="button"
                 className="swatch-pick__btn"
                 style={{ background: c.hex }}
-                aria-pressed={bg.colorId === c.id}
+                aria-pressed={choiceFor(bundle, bg.colorId)?.id === c.id}
                 aria-label={c.name}
                 title={c.name}
                 onClick={() => updateSection(section.id, { style: { ...section.style, background: { kind: 'color', colorId: c.id } } })}
@@ -363,7 +363,8 @@ export function SectionInspector({ section, bundle }: { section: GuideSection; b
 /* ----------------------------- Theme inspector ---------------------------- */
 
 export function ThemeInspector({ bundle }: { bundle: BrandBundle }) {
-  const { guide, colors, typefaces } = bundle;
+  const { guide, typefaces } = bundle;
+  const colors = colorChoices(bundle);
   const t = guide.theme;
   const fonts = guideFonts(bundle);
   const brandFont = (role: TypefaceRole) => typefaces.find((f) => f.role === role)?.family;
@@ -404,7 +405,7 @@ export function ThemeInspector({ bundle }: { bundle: BrandBundle }) {
             type="button"
             className="swatch-pick__btn"
             style={{ background: c.hex }}
-            aria-pressed={value === c.id}
+            aria-pressed={choiceFor(bundle, value)?.id === c.id}
             aria-label={c.name}
             title={c.name}
             onClick={() => updateTheme(guide.id, { [key]: c.id })}
@@ -452,7 +453,7 @@ export function ThemeInspector({ bundle }: { bundle: BrandBundle }) {
           <TextColorPicker
             key={role}
             label={label}
-            value={t[field]}
+            value={choiceFor(bundle, t[field])?.id ?? t[field]}
             colors={colors}
             autoTitle="Auto: black or white for contrast"
             onChange={(id) => updateTheme(guide.id, { [field]: id })}

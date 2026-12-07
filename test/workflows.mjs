@@ -468,6 +468,37 @@ await step('16f. Editor: switch pairings to Pick and remove one; the guide follo
   expect((await client.locator('section[aria-label="Color"] [data-testid="color-pair"]').count()) === after, 'low-contrast pick should be hidden');
 });
 
+await step('16h. Color pickers: the brand colors, once each, A-Z (no reference palettes)', async () => {
+  // Mango comes from the Mango Flavor collection an earlier step adds.
+  const brandColors = ['Apricot', 'Aqua', 'Dark Indigo', 'Mango', 'Neutral Grey', 'Royal Blue', 'Teal', 'Uptempo Black'];
+  const card = page.locator('[data-testid="block-card"]', { hasText: 'Color pairings' });
+  const options = async () => card.getByTestId('pair-list').locator('.list-card').last().getByLabel('Text color').locator('option').allTextContents();
+  let names = await options();
+  expect(names.join() === brandColors.join(), `pairing options: ${names.join(', ')}`);
+  // A copy of a color (same HEX) doesn't add a second choice.
+  await page.getByRole('link', { name: 'Brand Data' }).click();
+  const cards = page.locator('#colors [data-testid="color-group"]').first().getByTestId('color-card');
+  await cards.filter({ hasText: 'Teal' }).first().click();
+  await page.getByTestId('color-duplicate').click();
+  await settle();
+  await page.goto(`${BASE}/studio/brands/${B}/editor`);
+  await items().filter({ hasText: 'Color' }).first().click();
+  await card.locator('.block-card__toggle').click();
+  names = await options();
+  expect(names.join() === brandColors.join(), `after duplicating Teal: ${names.join(', ')}`);
+  // Section background swatches: same list.
+  await page.getByRole('radio', { name: 'Color', exact: true }).or(page.getByRole('button', { name: 'Color', exact: true })).first().click();
+  const swatches = await page.locator('[aria-label="Background color"] .swatch-pick__btn').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  expect(swatches.join() === brandColors.join(), `background swatches: ${swatches.join(', ')}`);
+  // Tidy up: page background back to Page, remove the copy.
+  await page.getByRole('radio', { name: 'Page', exact: true }).or(page.getByRole('button', { name: 'Page', exact: true })).first().click();
+  await page.getByRole('link', { name: 'Brand Data' }).click();
+  await cards.filter({ hasText: 'Teal copy' }).click();
+  await page.getByRole('button', { name: 'Delete Teal copy' }).click();
+  await page.getByRole('button', { name: 'Delete color' }).click();
+  await settle();
+});
+
 await step('17. Unpublished asset is absent from the client page', async () => {
   const files = await client.locator('[data-testid="library-file"] .g-file__name').allTextContents();
   expect(files.length > 0, 'no files listed');

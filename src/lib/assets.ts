@@ -22,8 +22,20 @@ export function isPreviewableFile(file: AssetFile): boolean {
 }
 
 /** Color versions in the order they were added. */
+/** An item's color versions, A-Z (the order every list and picker shows them in). */
 export function variantsOf(asset: BrandAsset): string[] {
+  return uploadOrderVariants(asset).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+}
+
+/** Color versions in the order they were uploaded. */
+export function uploadOrderVariants(asset: BrandAsset): string[] {
   return Array.from(new Set(asset.files.map((f) => f.variant)));
+}
+
+/** The version shown when none is picked: the main preview chosen in Assets, else the first uploaded. */
+export function defaultVariant(asset: BrandAsset): string {
+  const all = uploadOrderVariants(asset);
+  return asset.coverVariant && all.includes(asset.coverVariant) ? asset.coverVariant : (all[0] ?? '');
 }
 
 /** Best file to show for a variant (SVG first, then PNG, then others). */

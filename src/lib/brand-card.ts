@@ -3,7 +3,7 @@
  * the main Brand Guide color, the primary logo's main preview centered, and the palette as a
  * strip along the bottom. Black with no logo until the brand has Brand Guide colors.
  */
-import { assetUrl, isPreviewable, variantsOf } from './assets';
+import { assetUrl, isPreviewable, uploadOrderVariants } from './assets';
 import type { BrandAsset } from './model/types';
 import type { BrandBundle } from './store/selectors';
 import { isDark } from './utils';
@@ -35,7 +35,7 @@ export function brandCardArt(bundle: Pick<BrandBundle, 'brand' | 'colors' | 'col
     assets.find((a) => a.category === 'primary-logos' && isPreviewable(a)) ??
     assets.find((a) => a.id === brand.thumbnailAssetId && isPreviewable(a));
   // The logo's main preview (chosen in Assets); otherwise the version that reads on the background.
-  const variants = logo ? variantsOf(logo) : [];
+  const variants = logo ? uploadOrderVariants(logo) : [];
   const variant = logo ? (logo.coverVariant && variants.includes(logo.coverVariant) ? logo.coverVariant : pickVariant(variants, isDark(background))) : undefined;
   return {
     branded,

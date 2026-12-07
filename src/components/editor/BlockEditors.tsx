@@ -1,5 +1,5 @@
 'use client';
-import { isPreviewable, variantsOf } from '@/lib/assets';
+import { defaultVariant, isPreviewable, variantsOf } from '@/lib/assets';
 import Link from 'next/link';
 import { AssetThumb } from '@/components/ui/AssetThumb';
 import { Icon } from '@/components/ui/Icon';
@@ -31,7 +31,7 @@ import { WEIGHT_NAMES } from '@/lib/fonts';
 import { CollageEditor, CompareEditor } from './CollageEditors';
 import { BiteCoverEditor, CardsEditor, ContentsEditor, PackagesEditor, StudioPageEditor, TableEditor } from './BiteEditors';
 import { updateBlock } from '@/lib/store/actions';
-import type { BrandBundle } from '@/lib/store/selectors';
+import { choiceFor, colorChoices, type BrandBundle } from '@/lib/store/selectors';
 
 type EditorProps<K extends BlockKind> = { block: BlockOf<K>; bundle: BrandBundle };
 
@@ -196,7 +196,7 @@ function TextEditor({ block, bundle }: EditorProps<'text'>) {
     <>
       <Field label="Text">
         {(id) => (
-          <RichTextEditor id={id} value={block.data.text} onChange={(text) => set(block, { text })} testId="text-input" minRows={5} colors={bundle.colors} />
+          <RichTextEditor id={id} value={block.data.text} onChange={(text) => set(block, { text })} testId="text-input" minRows={5} colors={bundle.colors} choices={colorChoices(bundle)} />
         )}
       </Field>
       <Switch
@@ -348,7 +348,7 @@ function ImageEditor({ block, bundle }: EditorProps<'image'>) {
         return variants.length > 1 ? (
           <Field label="Color version">
             {(id) => (
-              <select id={id} className="select" value={block.data.variant ?? variants[0]} onChange={(e) => set(block, { variant: e.target.value })}>
+              <select id={id} className="select" value={block.data.variant ?? defaultVariant(asset!)} onChange={(e) => set(block, { variant: e.target.value })}>
                 {variants.map((v) => (
                   <option key={v} value={v}>
                     {v}
@@ -439,7 +439,7 @@ function PaletteEditor({ block, bundle }: EditorProps<'palette'>) {
           onChange={(m) => {
             if (m === 'all') set(block, { colorIds: null, groupIds: null });
             if (m === 'collections') set(block, { colorIds: null, groupIds: bundle.colorGroups.slice(0, 1).map((g) => g.id) });
-            if (m === 'pick') set(block, { colorIds: bundle.colors.map((c) => c.id), groupIds: null });
+            if (m === 'pick') set(block, { colorIds: colorChoices(bundle).map((c) => c.id), groupIds: null });
           }}
           options={[
             { value: 'all', label: 'All collections' },
@@ -474,15 +474,25 @@ function PaletteEditor({ block, bundle }: EditorProps<'palette'>) {
       ) : null}
       {mode === 'pick' ? (
         <div className="toggle-list">
-          {bundle.colors.map((c) => (
+          {colorChoices(bundle).map((c) => {
+            // Stored ids may point at a copy of this color in another collection.
+            const same = block.data.colorIds!.filter((id) => choiceFor(bundle, id)?.id === c.id);
+            return (
             <label key={c.id} className="check">
-              <input type="checkbox" checked={block.data.colorIds!.includes(c.id)} onChange={() => set(block, { colorIds: toggle(block.data.colorIds!, c.id) })} />
+              <input
+                type="checkbox"
+                checked={same.length > 0}
+                onChange={() =>
+                  set(block, { colorIds: same.length ? block.data.colorIds!.filter((id) => !same.includes(id)) : [...block.data.colorIds!, c.id] })
+                }
+              />
               <span className="toggle-row">
                 <span className="dot" style={{ background: c.hex }} />
                 {c.name}
               </span>
             </label>
-          ))}
+            );
+          })}
         </div>
       ) : null}
       <p className="field__hint">With more than one collection showing, each gets its own heading.</p>
@@ -658,7 +668,7 @@ function LogoRulesEditor({ block, bundle }: EditorProps<'logoRules'>) {
       {variants.length > 1 ? (
         <Field label="Color version">
           {(id) => (
-            <select id={id} className="select" value={d.variant ?? variants[0]} onChange={(e) => set(block, { variant: e.target.value })}>
+            <select id={id} className="select" value={d.variant ?? (asset ? defaultVariant(asset) : '')} onChange={(e) => set(block, { variant: e.target.value })}>
               {variants.map((v) => (
                 <option key={v} value={v}>
                   {v}
@@ -786,9 +796,11 @@ function ColorPairingsEditor({ block, bundle }: EditorProps<'colorPairings'>) {
   const { anytime, large, hidden } = colorPairs(block, bundle);
   const good = [...anytime, ...large];
   const hiddenIds = new Set(hidden.map((p) => p.key));
+  const choices = colorChoices(bundle);
   const colorSelect = (value: string, label: string, onChange: (id: string) => void) => (
-    <select className="select" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-      {bundle.colors.map((c) => (
+    <select className="select" aria-label={label} value={choiceFor(bundle, value, choices)?.id ?? ''} onChange={(e) => onChange(e.target.value)}>
+      {choiceFor(bundle, value, choices) ? null : <option value="">Choose a color</option>}
+      {choices.map((c) => (
         <option key={c.id} value={c.id}>
           {c.name}
         </option>
@@ -870,11 +882,11 @@ function ColorPairingsEditor({ block, bundle }: EditorProps<'colorPairings'>) {
               </div>
             ))}
           </div>
-          {bundle.colors.length >= 2 ? (
+          {choices.length >= 2 ? (
             <button
               className="btn btn--sm"
               type="button"
-              onClick={() => set(block, { pairs: [...d.pairs, { id: createId('pair'), backgroundId: bundle.colors[0].id, textId: bundle.colors[1].id }] })}
+              onClick={() => set(block, { pairs: [...d.pairs, { id: createId('pair'), backgroundId: choices[0].id, textId: choices[1].id }] })}
             >
               <Icon name="plus" /> Add pairing
             </button>

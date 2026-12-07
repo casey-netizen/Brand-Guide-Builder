@@ -19,6 +19,7 @@ import {
   formatsOf,
   totalBytes,
   variantsOf,
+  defaultVariant,
   type FolderNode,
 } from '@/lib/assets';
 import { ASSET_CATEGORIES, ASSET_CATEGORY_LABELS, type AssetCategory, type BrandAsset, type PreviewBackground } from '@/lib/model/types';
@@ -547,9 +548,9 @@ function MoveDialog({
 function AssetDetail({ asset, usedIn, folders }: { asset: BrandAsset; usedIn: string[]; folders: string[] }) {
   const colorWords = useColorWords();
   const variants = variantsOf(asset);
-  const cover = asset.coverVariant && variants.includes(asset.coverVariant) ? asset.coverVariant : variants[0];
+  const cover = defaultVariant(asset);
   const [variant, setVariant] = useState(cover ?? '');
-  const current = variants.includes(variant) ? variant : variants[0];
+  const current = variants.includes(variant) ? variant : cover;
   const files = current ? filesForVariant(asset, current) : [];
   const bg = files[0]?.background ?? 'light';
   const [confirmDelete, setConfirmDelete] = useState(false);

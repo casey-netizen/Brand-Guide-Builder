@@ -19,6 +19,7 @@ export function RichTextEditor({
   minRows = 4,
   testId,
   colors = [],
+  choices,
 }: {
   id?: string;
   value: string;
@@ -26,8 +27,10 @@ export function RichTextEditor({
   placeholder?: string;
   minRows?: number;
   testId?: string;
-  /** Brand colors offered in the text color picker. */
+  /** All brand colors, so text already colored shows correctly. */
   colors?: BrandColor[];
+  /** The colors offered in the picker (each once, A-Z). Defaults to `colors`. */
+  choices?: BrandColor[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const lastEmitted = useRef<string | null>(null);
@@ -244,7 +247,7 @@ export function RichTextEditor({
             {t.icon}
           </button>
         ))}
-        {colors.length ? (
+        {(choices ?? colors).length ? (
           <div className="rte__color-wrap">
             <button
               type="button"
@@ -269,7 +272,7 @@ export function RichTextEditor({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => applyColor(null)}
                 />
-                {colors.map((c) => (
+                {(choices ?? colors).map((c) => (
                   <button
                     key={c.id}
                     type="button"
@@ -278,7 +281,7 @@ export function RichTextEditor({
                     style={{ background: c.hex }}
                     title={c.name}
                     aria-label={c.name}
-                    aria-pressed={currentColor === c.id}
+                    aria-pressed={currentColor === c.id || colors.find((x) => x.id === currentColor)?.hex.toUpperCase() === c.hex.toUpperCase()}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => applyColor(c)}
                   />

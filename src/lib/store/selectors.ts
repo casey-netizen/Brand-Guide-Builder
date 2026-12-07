@@ -183,3 +183,40 @@ export function toClientBundle(bundle: BrandBundle): BrandBundle {
   }));
   return { ...bundle, assets, pageImages, typefaces, sections, blocksBySection };
 }
+
+/* ------------------------------ color choices ----------------------------- */
+
+const hexKey = (hex: string) => hex.trim().toUpperCase();
+
+/** A–Z by name (then HEX), the order every color picker uses. */
+export function byColorName(a: BrandColor, b: BrandColor): number {
+  return a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }) || hexKey(a.hex).localeCompare(hexKey(b.hex));
+}
+
+/**
+ * The brand's colors as choices in a picker: each color once, A–Z.
+ * Copies with the same HEX (say, Mustard in the Core Palette and in a flavor
+ * collection) count as one color; the main palette's copy is the one kept.
+ * Brand Guides leave out "Reference only" palettes; a Bite Guide keeps them.
+ */
+export function colorChoices(bundle: Pick<BrandBundle, 'colors' | 'colorGroups' | 'guide'>): BrandColor[] {
+  const reference = new Set(bundle.colorGroups.filter((g) => g.biteOnly).map((g) => g.id));
+  const mainId = bundle.colorGroups.find((g) => g.isMain)?.id;
+  const allowed = bundle.colors.filter((c) => bundle.guide.kind === 'bite' || !c.groupId || !reference.has(c.groupId));
+  // Main palette first, then the usual collection order, so its copy wins.
+  const ordered = [...allowed].sort((a, b) => Number(b.groupId === mainId) - Number(a.groupId === mainId));
+  const seen = new Map<string, BrandColor>();
+  for (const c of ordered) if (!seen.has(hexKey(c.hex))) seen.set(hexKey(c.hex), c);
+  return Array.from(seen.values()).sort(byColorName);
+}
+
+/**
+ * The picker's entry for a stored color id: the color itself, or its copy with the
+ * same HEX. Undefined when the color isn't a choice here (e.g. a reference palette
+ * color on a Brand Guide with no match in the brand's own colors).
+ */
+export function choiceFor(bundle: Pick<BrandBundle, 'colors' | 'colorGroups' | 'guide'>, id: ID | null | undefined, choices = colorChoices(bundle)): BrandColor | undefined {
+  if (!id) return undefined;
+  const color = bundle.colors.find((c) => c.id === id);
+  return color ? choices.find((c) => hexKey(c.hex) === hexKey(color.hex)) : undefined;
+}

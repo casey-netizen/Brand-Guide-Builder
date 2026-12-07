@@ -235,7 +235,7 @@ function ReviewItem({
 }) {
   const versions = Array.from(
     files.reduce((m, f) => m.set(f.variant, [...(m.get(f.variant) ?? []), ext(f.file.name)]), new Map<string, string[]>()),
-  );
+  ).sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
   return (
     <div className="upload-review__item" data-testid="review-item">
       <div className="upload-review__head">

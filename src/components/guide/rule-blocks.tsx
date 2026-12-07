@@ -4,6 +4,7 @@
  * Everything is drawn from brand data (the real logo file, palette and typefaces),
  * so it stays correct when the brand changes.
  */
+import { choiceFor, colorChoices } from '@/lib/store/selectors';
 import { nearestWeight } from './theme';
 import type { CSSProperties, ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
@@ -213,12 +214,15 @@ export function pairingColors(block: BlockOf<'colorPairings'>, bundle: BrandBund
   const ids = block.data.groupIds;
   if (ids) return bundle.colors.filter((c) => !!c.groupId && ids.includes(c.groupId));
   const main = bundle.colorGroups.find((g) => g.isMain);
-  return main ? bundle.colors.filter((c) => c.groupId === main.id) : bundle.colors;
+  return main ? bundle.colors.filter((c) => c.groupId === main.id) : colorChoices(bundle);
 }
 
 /** Pairings sorted into what the guide shows. Low-contrast pairs are never shown. */
 export function colorPairs(block: BlockOf<'colorPairings'>, bundle: BrandBundle): { anytime: Pair[]; large: Pair[]; hidden: Pair[] } {
-  const byId = (id: string) => bundle.colors.find((c) => c.id === id);
+  // A pair that points at a copy of a color (same HEX in another collection) shows the brand's own color;
+  // one that only exists in a reference palette isn't shown in a Brand Guide.
+  const choices = colorChoices(bundle);
+  const byId = (id: string) => choiceFor(bundle, id, choices);
   const make = (bg: BrandColor, fg: BrandColor, key = `${bg.id}-${fg.id}`): Pair => ({ key, bg, fg, ratio: contrastRatio(bg.hex, fg.hex) });
   let all: Pair[] = [];
   if (block.data.mode === 'pick') {

@@ -11,7 +11,7 @@ import { isPreviewable } from '@/lib/assets';
 import { biteTemplates } from '@/lib/model/studio-defaults';
 import type { BlockDataMap, BlockKind, BlockOf, BrandColor, CardItem, PackageItem, PackagesBlockData } from '@/lib/model/types';
 import { updateBlock } from '@/lib/store/actions';
-import type { BrandBundle } from '@/lib/store/selectors';
+import { colorChoices, type BrandBundle } from '@/lib/store/selectors';
 import { createId } from '@/lib/utils';
 
 type EditorProps<K extends BlockKind> = { block: BlockOf<K>; bundle: BrandBundle };
@@ -86,7 +86,7 @@ export function CardsEditor({ block, bundle }: EditorProps<'cards'>) {
             <div className="list-card__body">
               <Field label="Label">{(id) => <input id={id} className="input" value={item.title} onChange={(e) => patch(item.id, { title: e.target.value })} />}</Field>
               <Field label="Text">
-                {(id) => <RichTextEditor id={id} value={item.text} onChange={(text) => patch(item.id, { text })} minRows={3} colors={bundle.colors} />}
+                {(id) => <RichTextEditor id={id} value={item.text} onChange={(text) => patch(item.id, { text })} minRows={3} colors={bundle.colors} choices={colorChoices(bundle)} />}
               </Field>
               {d.style === 'grid' ? (
                 <div className="field">
@@ -115,7 +115,7 @@ export function CardsEditor({ block, bundle }: EditorProps<'cards'>) {
         <Icon name="plus" /> Add item
       </button>
       <Field label="Closing line (optional)">
-        {(id) => <RichTextEditor id={id} value={d.outro} onChange={(outro) => set(block, { outro })} minRows={2} colors={bundle.colors} />}
+        {(id) => <RichTextEditor id={id} value={d.outro} onChange={(outro) => set(block, { outro })} minRows={2} colors={bundle.colors} choices={colorChoices(bundle)} />}
       </Field>
     </>
   );
@@ -179,7 +179,7 @@ export function TableEditor({ block, bundle }: EditorProps<'table'>) {
                       id={id}
                       value={row.cells[j] ?? ''}
                       minRows={2}
-                      colors={bundle.colors}
+                      colors={bundle.colors} choices={colorChoices(bundle)}
                       onChange={(html) => set(block, { rows: d.rows.map((r) => (r.id === row.id ? { ...r, cells: d.columns.map((_, k) => (k === j ? html : r.cells[k] ?? '')) } : r)) })}
                     />
                   )}
@@ -193,7 +193,7 @@ export function TableEditor({ block, bundle }: EditorProps<'table'>) {
         <Icon name="plus" /> Add row
       </button>
       <Field label="Note below the table (optional)">
-        {(id) => <RichTextEditor id={id} value={d.note} onChange={(note) => set(block, { note })} minRows={2} colors={bundle.colors} />}
+        {(id) => <RichTextEditor id={id} value={d.note} onChange={(note) => set(block, { note })} minRows={2} colors={bundle.colors} choices={colorChoices(bundle)} />}
       </Field>
     </>
   );
@@ -254,7 +254,7 @@ export function PackagesEditor({ block, bundle }: EditorProps<'packages'>) {
   return (
     <>
       <MoxieCopy packages={block.data.packages} />
-      <PackagesFields value={block.data} onChange={(patch) => set(block, patch)} colors={bundle.colors} />
+      <PackagesFields value={block.data} onChange={(patch) => set(block, patch)} colors={bundle.colors} choices={colorChoices(bundle)} />
       <button className="btn btn--sm" type="button" onClick={() => set(block, structuredClone(biteTemplates(bundle.studio).packages))}>
         Reset to studio packages
       </button>
@@ -307,10 +307,12 @@ export function PackagesFields({
   value: d,
   onChange,
   colors = [],
+  choices,
 }: {
   value: PackagesBlockData;
   onChange: (patch: Partial<PackagesBlockData>) => void;
   colors?: BrandColor[];
+  choices?: BrandColor[];
 }) {
   const setPackages = (packages: PackageItem[]) => onChange({ packages });
   const patch = (id: string, p: Partial<PackageItem>) => setPackages(d.packages.map((x) => (x.id === id ? { ...x, ...p } : x)));
@@ -343,7 +345,7 @@ export function PackagesFields({
                 {(id) => <textarea id={id} className="textarea" rows={2} value={p.summary} onChange={(e) => patch(p.id, { summary: e.target.value })} />}
               </Field>
               <Field label="Deliverables">
-                {(id) => <RichTextEditor id={id} value={p.includes} onChange={(includes) => patch(p.id, { includes })} minRows={5} colors={colors} />}
+                {(id) => <RichTextEditor id={id} value={p.includes} onChange={(includes) => patch(p.id, { includes })} minRows={5} colors={colors} choices={choices} />}
               </Field>
               <Switch checked={d.highlightId === p.id} onChange={(v) => onChange({ highlightId: v ? p.id : null })} label="Mark as most popular" />
             </div>
@@ -361,7 +363,7 @@ export function PackagesFields({
         {(id) => <input id={id} className="input" value={d.highlightLabel} onChange={(e) => onChange({ highlightLabel: e.target.value })} />}
       </Field>
       <Field label="Beside the packages" hint="Intro, annual fees, anything else">
-        {(id) => <RichTextEditor id={id} value={d.aside} onChange={(aside) => onChange({ aside })} minRows={4} colors={colors} />}
+        {(id) => <RichTextEditor id={id} value={d.aside} onChange={(aside) => onChange({ aside })} minRows={4} colors={colors} choices={choices} />}
       </Field>
       <Field label="Small print">{(id) => <input id={id} className="input" value={d.note} onChange={(e) => onChange({ note: e.target.value })} />}</Field>
     </>

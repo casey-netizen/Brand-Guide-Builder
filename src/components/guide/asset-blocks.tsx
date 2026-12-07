@@ -13,6 +13,7 @@ import {
   previewFile,
   totalBytes,
   variantsOf,
+  defaultVariant,
   type FolderNode,
 } from '@/lib/assets';
 import { safeFileName, useZipDownload } from '@/lib/downloads';
@@ -88,8 +89,8 @@ function VariantPicker({
 }
 
 /** The version an item shows first: the one chosen as its main preview in Assets. */
-function mainVariant(asset: BrandAsset, variants = variantsOf(asset)): string {
-  return asset.coverVariant && variants.includes(asset.coverVariant) ? asset.coverVariant : (variants[0] ?? '');
+function mainVariant(asset: BrandAsset): string {
+  return defaultVariant(asset);
 }
 
 /** "Uptempo Entertainment Dude Asset" → "Dude" on icon tiles (full name stays in the tooltip). */
@@ -123,8 +124,8 @@ export function ImageBlock({ block, bundle, mode }: BlockProps<'image'>) {
 
 function LogoCard({ asset, bundle, mode, showDownloads }: { asset: BrandAsset; bundle: BrandBundle; mode: RenderMode; showDownloads: boolean }) {
   const variants = variantsOf(asset);
-  const [variant, setVariant] = useState(() => mainVariant(asset, variants));
-  const current = variants.includes(variant) ? variant : mainVariant(asset, variants);
+  const [variant, setVariant] = useState(() => mainVariant(asset));
+  const current = variants.includes(variant) ? variant : mainVariant(asset);
   const file = previewFile(asset, current);
   const files = filesForVariant(asset, current);
   const zip = useZipDownload();
@@ -188,7 +189,7 @@ export function IconsBlock({ block, bundle, mode }: BlockProps<'icons'>) {
     block.data.assetIds === null
       ? bundle.assets.filter((a) => a.category === 'icons' && isPreviewable(a))
       : block.data.assetIds.map((id) => bundle.assets.find((a) => a.id === id)).filter((a): a is BrandAsset => !!a && isPreviewable(a));
-  const variants = useMemo(() => Array.from(new Set(icons.flatMap(variantsOf))), [icons]);
+  const variants = useMemo(() => Array.from(new Set(icons.flatMap(variantsOf))).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true })), [icons]);
   // "Main colors": each icon shows the version chosen as its main preview.
   const MAIN = '\u0000main';
   const [variant, setVariant] = useState(MAIN);
@@ -214,7 +215,7 @@ export function IconsBlock({ block, bundle, mode }: BlockProps<'icons'>) {
       <div className="g-icons__grid">
         {icons.map((a) => {
           const own = variantsOf(a);
-          const file = previewFile(a, current !== MAIN && own.includes(current) ? current : mainVariant(a, own))!;
+          const file = previewFile(a, current !== MAIN && own.includes(current) ? current : mainVariant(a))!;
           const files = filesForVariant(a, file.variant);
           return (
             <figure key={a.id} className="g-icon g-relative" data-testid="icon-tile">
